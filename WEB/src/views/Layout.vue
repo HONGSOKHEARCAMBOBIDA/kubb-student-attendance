@@ -141,7 +141,7 @@ onMounted(() => {
 <style scoped>
 .layout {
   display: flex;
-  height: 100vh;
+  /* height: 100vh; */
   overflow: hidden;
   background: #f1f1f1;
 }

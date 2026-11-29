@@ -166,7 +166,7 @@
     title="លិខិតបញ្ជាក់ការសិក្សា"
     width="900px"
   >
-    <AcademicConfirmation
+    <AcademicConfirmationv2
       ref="confirmRef"
       :data="confirmation"
       :issued-kh-lunar="issuedKhLunar"
@@ -191,65 +191,6 @@
       signer-name=""
     />
   </AppDialog>
-
-  <!-- <AppDialog
-  append-to-body
-  v-model="confirmationDialog"
-  title="លិខិតបញ្ជាក់ការសិក្សា"
-  width="90%"
->
-  <template v-if="confirmation">
-    <el-descriptions :column="isMobile ? 1 : 2" border size="small">
-      <el-descriptions-item label="ឈ្មោះ (ខ្មែរ)">{{ confirmation.name_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Name (EN)">{{ confirmation.name_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ភេទ">{{ confirmation.gender_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Gender">{{ confirmation.gender_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="សញ្ជាតិ">{{ confirmation.national_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Nationality">{{ confirmation.national_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="អត្តលេខ">{{ confirmation.code_kh }}</el-descriptions-item>
-      <el-descriptions-item label="ID">{{ confirmation.code_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ថ្ងៃខែឆ្នាំកំណើត">{{ confirmation.dob_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Date of Birth">{{ confirmation.dob_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ភូមិ">{{ confirmation.village_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Village">{{ confirmation.village_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ឃុំ/សង្កាត់">{{ confirmation.communce_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Commune">{{ confirmation.communce_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ស្រុក/ខណ្ឌ">{{ confirmation.district_kh }}</el-descriptions-item>
-      <el-descriptions-item label="District">{{ confirmation.district_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ខេត្ត/រាជធានី">{{ confirmation.province_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Province">{{ confirmation.province_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="មហាវិទ្យាល័យ">{{ confirmation.faculty_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Faculty">{{ confirmation.faculty_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ជំនាញ">{{ confirmation.major_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Major">{{ confirmation.major_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="កម្មវិធីសិក្សា">{{ confirmation.programme_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Programme">{{ confirmation.programme_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ឆ្នាំទី">{{ confirmation.year_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Year">{{ confirmation.year_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ឆមាសទី">{{ confirmation.semester_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Semester">{{ confirmation.semester_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="ចាប់ផ្តើម">{{ confirmation.start_kh }}</el-descriptions-item>
-      <el-descriptions-item label="Start">{{ confirmation.start_en }}</el-descriptions-item>
-
-      <el-descriptions-item label="បញ្ចប់">{{ confirmation.end_kh }}</el-descriptions-item>
-      <el-descriptions-item label="End">{{ confirmation.end_en }}</el-descriptions-item>
-    </el-descriptions>
-  </template>
-</AppDialog> -->
 </template>
 
 <script setup>
@@ -263,6 +204,7 @@ import * as XLSX from "xlsx";
 import { ElMessage } from "element-plus";
 import AcademicConfirmation from "./AcademicConfirmation.vue";
 import TemporaryCertificate from "./TemporaryCertificate.vue";
+import AcademicConfirmationv2 from "./AcademicConfirmationv2.vue";
 
 const confirmRef = ref(null);
 const issuedKhLunar = "ថ្ងៃអង្គារ ១រោច ខែអស្សុជ ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០";

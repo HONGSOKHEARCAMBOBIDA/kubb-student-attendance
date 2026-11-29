@@ -32,7 +32,7 @@ defineEmits(['update:modelValue', 'change'])
     />
   </el-form-item>
 </template>
-<style >
+<style scoped>
 .app-date-picker {
   width: 100%;
 }
