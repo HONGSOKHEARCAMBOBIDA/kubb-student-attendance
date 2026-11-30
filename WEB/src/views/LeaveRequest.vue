@@ -489,54 +489,54 @@ onUnmounted(() => clearTimeout(searchTimer));
         <AppInput v-model="filter.name" placeholder="រកតាមឈ្មោះ" prefix-icon="Search" clearable />
       </template>
       <template #programm>
-        <AppSelect v-model="filter.programme_id" :options="programmes" placeholder="កម្មវិធីសិក្សា" size="large"
+        <AppSelect v-model="filter.programme_id" :options="programmes" placeholder="កម្មវិធីសិក្សា" size="small"
           filterable clearable @change="onProgrammchange" />
       </template>
       <template #generation>
-        <AppSelect v-model="filter.generation_id" :options="generations" placeholder="ជំនាន់" size="large" filterable
+        <AppSelect v-model="filter.generation_id" :options="generations" placeholder="ជំនាន់" size="small" filterable
           clearable @change="onGenerationchange" />
       </template>
       <template #major>
-        <AppSelect v-model="filter.major_id" :options="majors" placeholder="ជំនាញ" size="large" filterable clearable
+        <AppSelect v-model="filter.major_id" :options="majors" placeholder="ជំនាញ" size="small" filterable clearable
           @change="onMajorchange" />
       </template>
       <template #shift>
-        <AppSelect v-model="filter.shift_id" :options="shifts" placeholder="វេនសិក្សា" size="large" filterable clearable
+        <AppSelect v-model="filter.shift_id" :options="shifts" placeholder="វេនសិក្សា" size="small" filterable clearable
           @change="onShiftchange" />
       </template>
       <template #year>
-        <AppSelect v-model="filter.year" :options="years" placeholder="ឆ្នាំសិក្សា" size="large" clearable
+        <AppSelect v-model="filter.year" :options="years" placeholder="ឆ្នាំសិក្សា" size="small" clearable
           @change="onYearchange" />
       </template>
       <template #semester>
-        <AppSelect v-model="filter.semester" :options="semesters" placeholder="ឆមាស" size="large" clearable
+        <AppSelect v-model="filter.semester" :options="semesters" placeholder="ឆមាស" size="small" clearable
           @change="onSemesterchange" />
       </template>
       <template #class>
         <AppSelect :options="classes" filterable v-model="filter.class_id" placeholder="ថ្នាក់" clearable
-          style="width: 100%" size="large" @change="onclasschange">
+          style="width: 100%" size="small" @change="onclasschange">
 
         </AppSelect>
       </template>
 
       <template #subject>
         <AppSelect v-model="filter.subject_id" :options="subjectOptions" :loading="subjectsLoading"
-          placeholder="មុខវិជ្ជា" size="large" filterable clearable @change="fetchLeaveRequest" />
+          placeholder="មុខវិជ្ជា" size="small" filterable clearable @change="fetchLeaveRequest" />
       </template>
 
       <template #status>
         <AppSelect :options="statusOptions" v-model="filter.status" placeholder="ស្ថានភាព" clearable style="width: 100%"
-          size="large">
+          size="small">
 
         </AppSelect>
       </template>
       <template #start_date>
-        <AppDatePicker v-model="filter.start_date" type="date" placeholder="ជ្រេីសរេីសថ្ងៃទី" value-format="YYYY-MM-DD"
-          clearable @change="fetchLeaveRequest" style="width: 100%" size="small">
+        <AppDatePicker v-model="filter.start_date" type="date" placeholder="ជ្រេីសរេីសថ្ងៃទី(ចាប់ផ្ដើម)" value-format="YYYY-MM-DD"
+          clearable @change="fetchLeaveRequest"  size="small">
         </AppDatePicker>
       </template>
       <template #end_date>
-        <AppDatePicker v-model="filter.end_date" type="date" placeholder="ជ្រេីសរេីសថ្ងៃទី" value-format="YYYY-MM-DD"
+        <AppDatePicker v-model="filter.end_date" type="date" placeholder="ជ្រេីសរេីសថ្ងៃទី(បញ្ចប់)" value-format="YYYY-MM-DD"
           clearable @change="fetchLeaveRequest" style="width: 100%" size="small">
         </AppDatePicker>
       </template>
@@ -563,12 +563,8 @@ onUnmounted(() => clearTimeout(searchTimer));
         ]">
         <template #user="{ row }">
           <el-space direction="vertical" alignment="start" :size="0">
-            <el-text tag="b" size="large" type="primary">
-              {{ row.user_name_kh }} | <el-text>{{ row.user_name_en }}</el-text>
-            </el-text>
-
-            <el-text size="small">
-              {{ row.user_code }} | {{ row.gender === 1 ? "ប្រុស" : "ស្រី" }}
+            <el-text tag="b" size="small" type="primary">
+              {{ row.user_name_kh }} | <el-text size="small">{{ row.user_code }} | {{ row.gender === 1 ? "ប្រុស" : "ស្រី" }}</el-text>
             </el-text>
           </el-space>
         </template>
@@ -619,12 +615,12 @@ onUnmounted(() => clearTimeout(searchTimer));
         <div class="form-row">
           <el-form-item label="ថ្នាក់" prop="class_id">
             <AppSelect :options="classes" v-model="form.class_id" placeholder="ជ្រើសរើសថ្នាក់" style="width: 100%"
-              size="large">
+              size="small">
 
             </AppSelect>
           </el-form-item>
           <el-form-item label="ឯកតាកាត់ថ្ងៃ" prop="deduct_type_id">
-            <el-select v-model="form.deduct_type_id" placeholder="ជ្រើសរើសឯកតា" style="width: 100%" size="large">
+            <el-select v-model="form.deduct_type_id" placeholder="ជ្រើសរើសឯកតា" style="width: 100%" size="small">
               <el-option v-for="dt in deductTypes" :key="dt.id" :label="`${dt.code} - ${dt.name}`" :value="dt.id" />
             </el-select>
           </el-form-item>
@@ -633,20 +629,20 @@ onUnmounted(() => clearTimeout(searchTimer));
         <div class="form-row">
           <el-form-item label="ថ្ងៃចាប់ផ្តើម" prop="start_date">
             <el-date-picker v-model="form.start_date" type="date" value-format="YYYY-MM-DD" style="width: 100%"
-              size="large" />
+              size="small" />
           </el-form-item>
           <el-form-item label="ថ្ងៃបញ្ចប់" prop="end_date">
             <el-date-picker v-model="form.end_date" type="date" value-format="YYYY-MM-DD" style="width: 100%"
-              size="large" />
+              size="small" />
           </el-form-item>
         </div>
 
         <div class="form-row">
           <el-form-item label="ថ្ងៃចូលរៀនវិញ" prop="back_to_work_date">
             <el-date-picker v-model="form.back_to_work_date" type="date" value-format="YYYY-MM-DD" style="width: 100%"
-              size="large" />
+              size="small" />
           </el-form-item>
-          <AppInput label="ចំនួនថ្ងៃសរុប" prop="total_day" v-model.number="form.total_day" type="number" size="large" />
+          <AppInput label="ចំនួនថ្ងៃសរុប" prop="total_day" v-model.number="form.total_day" type="number" size="small" />
         </div>
 
         <AppInput prop="reason" label="មូលហេតុ" clearable v-model="form.reason" type="textarea" :block="true" />

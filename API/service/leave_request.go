@@ -248,7 +248,7 @@ func (s *leaveRequestService) CreateLeaveRequest(ctx context.Context, id int, in
 			TotalDay:        input.TotalDay,
 			DeductTypeID:    input.DeductTypeID,
 			Reason:          input.Reason,
-			Status:          model.LeaveStatusPending,
+			Status:          model.LeaveStatusApprove,
 		}
 		if err := tx.Create(&newleave).Error; err != nil {
 			return err

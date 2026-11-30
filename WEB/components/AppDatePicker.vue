@@ -44,4 +44,10 @@ defineEmits(['update:modelValue', 'change'])
 .app-date-picker-input {
   width: 100% !important;
 }
+
+
+.app-date-picker :deep(.el-date-editor.el-input),
+.app-date-picker :deep(.el-date-editor.el-input__wrapper) {
+  width: 100% !important;
+}
 </style>

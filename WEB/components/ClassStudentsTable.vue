@@ -423,6 +423,7 @@ const studentcolumn = [
   { prop: "fee_status", label: "បង់ប្រាក់", width: 100 },
   { prop: "exam_in_date", label: "ថ្ងៃ-ខែ-ឆ្នាំ ប្រឡងចូល", width: 130,align:'center'  },
   { prop: "exam_out_date", label: "ថ្ងៃ-ខែ-ឆ្នាំ ប្រឡងចេញ", width: 130,align:'center'  },
+  {prop: "note",label:"សម្គាល់",minwidth: 100,align:'center'}
 ];
 
 const userClassStatus = [

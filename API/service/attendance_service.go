@@ -118,8 +118,8 @@ func (s *attendanceservice) getApprovedLeaveSession(ctx context.Context, userID 
 	var leaveRequest model.LeaveRequest
 	err := s.db.WithContext(ctx).
 		Preload("LeaveDeductType").
-		Where("user_id = ? AND status = ? AND start_date <= ? AND end_date >= ?",
-			userID, model.LeaveStatusApprove, check_date, check_date).Order("id ASC").
+		Where("user_id = ?  AND start_date <= ? AND end_date >= ?",
+			userID, check_date, check_date).Order("id ASC").
 		First(&leaveRequest).Error
 
 	if err != nil {

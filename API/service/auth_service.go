@@ -690,6 +690,7 @@ func (s *authservice) UpdateUserClass(ctx context.Context, id int, input request
 		Where("id = ?", id).Updates(map[string]interface{}{
 		"status":            input.Status,
 		"status_changed_at": time.Now(),
+		"note":              input.Note,
 	})
 
 	if result.Error != nil {

@@ -186,19 +186,19 @@ const routes = [
         path: "AttendanceForUpdate",
         name: "AttendanceForUpdate",
         component: () => import("../views/AttendanceForUpdate.vue"),
-        meta: { title: "AttendanceForUpdate", showInNav: false }, // no showInNav -> hidden from sidebar
+        meta: { title: "កែវត្តមាន", showInNav: false }, // no showInNav -> hidden from sidebar
       },
       {
         path: "Generation",
         name: "Generation",
         component: () => import("../views/Generation.vue"),
-        meta: { title: "Generation", showInNav: false }, // no showInNav -> hidden from sidebar
+        meta: { title: "ជំនាន់", showInNav: false }, // no showInNav -> hidden from sidebar
       },
       {
         path: "Shift",
         name: "Shift",
         component: () => import("../views/Shift.vue"),
-        meta: { title: "Shift", showInNav: false }, // no showInNav -> hidden from sidebar
+        meta: { title: "ម៉ោងសិក្សា", showInNav: false }, // no showInNav -> hidden from sidebar
       },
       {
         path: "Income",

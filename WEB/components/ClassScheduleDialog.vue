@@ -751,7 +751,8 @@ watch(
             <AppDatePicker
               v-model="form.effective_date"
               placeholder="ថ្ងៃមានប្រសិទ្ធភាព"
-              size="large"
+              size="small"
+              widht="100%"
               clearable
             />
           </el-form-item>
@@ -760,7 +761,7 @@ watch(
             <AppDatePicker
               v-model="form.end_date"
               placeholder="ថ្ងៃអស់ប្រសិទ្ធភាព"
-              size="large"
+              size="small"
               clearable
             />
           </el-form-item>

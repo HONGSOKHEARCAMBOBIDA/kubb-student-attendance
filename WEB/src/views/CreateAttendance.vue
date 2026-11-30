@@ -1,5 +1,7 @@
 <template>
+      <AppFilterBar show-back></AppFilterBar>
   <el-card class="checkin-card">
+
     <template #header>
       <div class="header">
         <el-image class="logo" src="/logo.png" alt="University Logo" fit="contain" />
@@ -91,6 +93,7 @@ import { createAttendance, getAttendanceDraft, viewcompanyscan } from "../api/se
 import AppButton from "../../components/AppButton.vue";
 import { useUserDataStore } from "../stores/user_data";
 import { ElMessage, ElMessageBox } from "element-plus";
+import AppFilterBar from "../../components/AppFilterBar.vue";
 const userDataStore = useUserDataStore();
 
 const now = ref(new Date());

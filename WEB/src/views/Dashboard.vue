@@ -82,7 +82,7 @@ const actions = computed(() => [
     description: 'គ្រប់គ្រងថ្នាក់រៀន',
     path: '/company',
     icon: 'School',
-    show: true
+    show: adminLevel.value || staffLevel.value || managerLevel.value
   },
   {
     label: 'មុខវិជ្ជា',
@@ -138,7 +138,7 @@ const actions = computed(() => [
     description: 'ចំណូលប្រភេទអាហារូបករណ៍សំខាន់ៗក្រៅពីថ្លៃសិក្សា',
     path: '/Schoolarship',
     icon: 'School',
-    show: true
+    show: adminLevel.value
   },
   {
     label: 'របាយការណ៍ផ្សេងៗ',
@@ -146,7 +146,7 @@ const actions = computed(() => [
     path: '/Report',
     icon: 'Eleme',
     show: adminLevel.value || managerLevel.value
-  }
+  },
 ].filter(item => item.show))
 
 onMounted(() => {

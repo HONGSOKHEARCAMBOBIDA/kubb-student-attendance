@@ -348,7 +348,8 @@ func (s *companyservice) GetClass(id int, ctx context.Context, pf request.Pagina
 		uc.exam_out AS exam_out,
 		uc.exam_in_date AS exam_in_date,
 		uc.exam_out_date,
-		uc.status_changed_at
+		uc.status_changed_at,
+		uc.note AS note
 	`).Scan(&students).Error; err != nil {
 		return nil, nil, err
 	}

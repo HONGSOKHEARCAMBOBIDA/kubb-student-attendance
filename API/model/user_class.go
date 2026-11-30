@@ -33,6 +33,7 @@ type UserClass struct {
 	ExamOutDate     string             `gorm:"type:tinyint;default:null" json:"exam_out_date"`
 	ExamPlatformID  int                `json:"exam_platform_id" gorm:"column:exam_platform_id"`
 	StatusChangedAt string             `json:"status_changed_at" gorm:"column:status_changed_at"`
+	Note            string             `json:"note" gorm:"column:note"`
 	Class           Class
 }
 
