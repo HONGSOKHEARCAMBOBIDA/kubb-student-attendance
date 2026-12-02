@@ -202,6 +202,7 @@ export const importScoreExcel = (formData) =>
 export const updateScore = (data, id) => api.put(`/edit.score/${id}`, data);
 export const getScoreReport = (params) =>
   api.get("/view.score.report", { params });
+export const getscorebystudent = (id) => api.get(`/view.score.by.student/${id}`)
 
 export const getTranscript = (id) => api.get(`/view.transcript/${id}`);
 

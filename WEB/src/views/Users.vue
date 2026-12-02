@@ -66,7 +66,7 @@
         :total="total"
         @page-change="fetchUsers"
         :columns="columns"
-        actions-width="450"
+        actions-width="500"
       >
         <template #gender="{ row }">
           <el-text>{{ row.gender === 1 ? "ប្រុស" : "ស្រី" }}</el-text>
@@ -132,6 +132,9 @@
               <AppButton
                  @click="openHistoryDialog(row)"
               >មើលលំអិតពីការសិក្សា</AppButton>
+              <AppButton
+                 @click="openScoreDialog(row)"
+              >មើលពិន្ទុ</AppButton>
           </template>
         </template>
       </AppTable>
@@ -257,6 +260,33 @@
   v-model="historydialogvisible"
   :student-raw="studentRaw"
 />
+
+<AppDialog
+  v-model="scoredialogvisible"
+  :title="`ពិន្ទុ - ${studentRaw?.name_kh || ''}`"
+  width="90%"
+>
+<AppTable
+:data="scores"
+show-index
+:show-pagination="false"
+:columns="[
+  {prop:'major_name',label:'មុខជំនាញ'},
+  {prop:'generation_name',label:'ជំនាន់'},
+   {prop:'programme_name',label:'កម្មវិធី'},
+   {prop:'subject_name',label:'មុខវិជ្ជា'},
+       {prop:'year',label:'ឆ្នាំ',width:'70',align:'center'},
+     {prop:'semester',label:'ឆមាស',width:'70',align:'center'},
+    
+      {prop:'total_score',label:'ពិន្ទុសរុប',width:'80',align:'center'},
+      {slot:'total_score',label:'ស្ថានភាព',width:'80',align:'center'},
+]"
+>
+<template #total_score="{row}">
+  <el-text size="small" :type="row.total_score < 40 ? 'danger' : 'primary'">{{ row.total_score < 40 ? 'ធ្លាក់' : 'ជាប់' }}</el-text>
+</template>
+</AppTable>
+</AppDialog>
 </template>
 
 <script setup>
@@ -270,6 +300,7 @@ import {
   getrole,
   registerUsersMain,
   addFee,
+  getscorebystudent
 } from "../api/services";
 import { watch } from "vue";
 import { useUserDataStore } from "../stores/user_data";
@@ -287,6 +318,26 @@ import StudentEducation from "../../components/Studenteducation.vue";
 import StudentDocument from "../../components/Studentdocument.vue";
 import TeacherProfile from "../../components/TeacherProfie.vue";
 import Studentstudyhistory from "../../components/Studentstudyhistory.vue";
+const scoredialogvisible = ref(false);
+const scoreLoading = ref(false);
+const scores = ref([]);
+
+async function openScoreDialog(row) {
+  studentRaw.value = row;
+  scores.value = [];
+  scoredialogvisible.value = true;
+  scoreLoading.value = true;
+  try {
+    const res = await getscorebystudent(row.id);
+    scores.value = res.data.data || [];
+    console.log(scores.value)
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || "Failed to load scores");
+  } finally {
+    scoreLoading.value = false;
+  }
+}
+
 const historydialogvisible = ref(false);
 function openHistoryDialog(row) {
   studentRaw.value = row;

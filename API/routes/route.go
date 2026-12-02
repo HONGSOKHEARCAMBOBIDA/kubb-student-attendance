@@ -204,6 +204,7 @@ func SetupRoutes(r *gin.Engine) {
 		auth.GET(route.ViewScore, middleware.PermissionMiddleware(permission.ViewScore), scorecontroller.GetScore)
 		auth.PUT(route.EditScore, middleware.PermissionMiddleware(permission.EditScore), scorecontroller.UpdateScore)
 		auth.GET(route.ViewScoreReport, middleware.PermissionMiddleware(permission.ViewScore), scorecontroller.GetScoreReport)
+		auth.GET(route.ViewScoreByStudent, middleware.PermissionMiddleware(permission.ViewScore), scorecontroller.GetScoreByStudent)
 
 		// Location
 		auth.GET(route.ViewProvince, middleware.PermissionMiddleware(permission.ViewLocation), locationcontroller.GetProvince)

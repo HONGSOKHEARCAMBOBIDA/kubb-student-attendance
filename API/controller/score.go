@@ -178,3 +178,16 @@ func (cr *ScoreController) GetScoreReport(c *gin.Context) {
 // 	}
 // 	share.RespondDate(c, 200, data)
 // }
+
+func (cr *ScoreController) GetScoreByStudent(c *gin.Context) {
+	id, ok := helper.GetParamID(c)
+	if !ok {
+		return
+	}
+	data, err := cr.service.GetScoreByStudent(c, id)
+	if err != nil {
+		share.ResponseError(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	share.RespondDate(c, http.StatusOK, data)
+}

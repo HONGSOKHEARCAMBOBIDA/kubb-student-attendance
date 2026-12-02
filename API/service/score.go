@@ -36,6 +36,7 @@ type ScoreService interface {
 	ImportScoreFromExcell(ctx context.Context, req request.ImportScoreExcelRequest, file multipart.File) (*request.ImportScoreResult, error)
 	GetScore(ctx context.Context, userID int, pf request.Pagination, filter map[string]string) ([]response.ScoreResponse, *model.PaginationMetadata, error)
 	GetScoreReport(ctx context.Context, filter map[string]string) ([]UserReport, error)
+	GetScoreByStudent(ctx context.Context, id int) ([]response.ScoreRes, error)
 }
 type scoreservice struct {
 	db *gorm.DB
@@ -514,4 +515,34 @@ func BuildReport(rows []ScoreReportRow) []UserReport {
 	calculateRank(result)
 
 	return result
+}
+
+func (s *scoreservice) GetScoreByStudent(ctx context.Context, studentID int) ([]response.ScoreRes, error) {
+	var rows []response.ScoreRes
+
+	err := s.db.WithContext(ctx).
+		Table("score s").
+		Select(`
+			s.class_id            AS class_id,
+			m.name_kh             AS major_name,
+			g.name_kh             AS generation_name,
+			p.name                AS programme_name,
+			sb.name_kh            AS subject_name,
+			s.year                AS year,
+			s.semester            AS semester,
+			COALESCE(SUM(sd.score), 0) AS total_score
+		`).
+		Joins("LEFT JOIN major m ON m.id = s.major_id").
+		Joins("LEFT JOIN generation g ON g.id = s.generation_id").
+		Joins("LEFT JOIN programmes p ON p.id = s.programme_id").
+		Joins("LEFT JOIN subject sb ON sb.id = s.subject_id").
+		Joins("LEFT JOIN score_detail sd ON sd.score_id = s.id").
+		Where("s.user_id = ?", studentID).
+		Group("s.class_id, m.name_kh, g.name_kh, p.name, sb.name_kh, s.year, s.semester").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return rows, nil
 }
