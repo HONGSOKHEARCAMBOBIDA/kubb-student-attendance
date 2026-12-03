@@ -115,7 +115,7 @@ func (s *authservice) RegisterMain(ctx context.Context, input request.UserInput)
 func (s *authservice) Login(input request.AuthRequest, c *gin.Context) (*response.AuthResponse, error) {
 	key := "login_attempt:" + input.Code
 	attempts, _ := utils.Redis.Get(utils.Ctx, key).Int()
-	if attempts >= 100 {
+	if attempts >= 10 {
 		return nil, errors.New("អ្នកព្យាយាមចូលច្រើនពេក សូមព្យាយាមម្តងទៀតក្រោយ 10 នាទី")
 	}
 	var user model.User

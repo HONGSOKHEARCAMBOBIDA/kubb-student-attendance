@@ -517,19 +517,30 @@ func BuildReport(rows []ScoreReportRow) []UserReport {
 	return result
 }
 
+type scoreRow struct {
+	ClassID        int64   `gorm:"column:class_id"`
+	MajorName      string  `gorm:"column:major_name"`
+	GenerationName string  `gorm:"column:generation_name"`
+	ProgrammeName  string  `gorm:"column:programme_name"`
+	Year           uint8   `gorm:"column:year"`
+	Semester       uint8   `gorm:"column:semester"`
+	SubjectName    string  `gorm:"column:subject_name"`
+	TotalScore     float64 `gorm:"column:total_score"`
+}
+
 func (s *scoreservice) GetScoreByStudent(ctx context.Context, studentID int) ([]response.ScoreRes, error) {
-	var rows []response.ScoreRes
+	var rows []scoreRow
 
 	err := s.db.WithContext(ctx).
 		Table("score s").
 		Select(`
-			s.class_id            AS class_id,
-			m.name_kh             AS major_name,
-			g.name_kh             AS generation_name,
-			p.name                AS programme_name,
-			sb.name_kh            AS subject_name,
-			s.year                AS year,
-			s.semester            AS semester,
+			s.class_id AS class_id,
+			m.name_kh  AS major_name,
+			g.name_kh  AS generation_name,
+			p.name     AS programme_name,
+			s.year     AS year,
+			s.semester AS semester,
+			sb.name_kh AS subject_name,
 			COALESCE(SUM(sd.score), 0) AS total_score
 		`).
 		Joins("LEFT JOIN major m ON m.id = s.major_id").
@@ -537,12 +548,39 @@ func (s *scoreservice) GetScoreByStudent(ctx context.Context, studentID int) ([]
 		Joins("LEFT JOIN programmes p ON p.id = s.programme_id").
 		Joins("LEFT JOIN subject sb ON sb.id = s.subject_id").
 		Joins("LEFT JOIN score_detail sd ON sd.score_id = s.id").
-		Where("s.user_id = ?", studentID).
-		Group("s.class_id, m.name_kh, g.name_kh, p.name, sb.name_kh, s.year, s.semester").
+		Where("s.user_id = ? AND s.is_active = ?", studentID, true).
+		Group("s.id, s.class_id, m.name_kh, g.name_kh, p.name, s.year, s.semester, sb.name_kh").
+		Order("s.class_id, s.year, s.semester").
 		Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}
 
-	return rows, nil
+	result := []response.ScoreRes{}
+
+	for _, r := range rows {
+		last := len(result) - 1
+		if last < 0 ||
+			result[last].ClassID != r.ClassID ||
+			result[last].Year != r.Year ||
+			result[last].Semester != r.Semester {
+
+			result = append(result, response.ScoreRes{
+				ClassID:        r.ClassID,
+				MajorName:      r.MajorName,
+				GenerationName: r.GenerationName,
+				ProgrammeName:  r.ProgrammeName,
+				Year:           r.Year,
+				Semester:       r.Semester,
+			})
+			last++
+		}
+
+		result[last].ScoreResSubject = append(result[last].ScoreResSubject, response.ScoreResSubject{
+			SubjectName: r.SubjectName,
+			TotalScore:  r.TotalScore,
+		})
+	}
+
+	return result, nil
 }

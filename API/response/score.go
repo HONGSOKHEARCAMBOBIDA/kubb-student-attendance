@@ -65,12 +65,16 @@ type SubjectOptionRaw struct {
 }
 
 type ScoreRes struct {
-	ClassID        int64   `gorm:"column:class_id;not null"`
-	MajorName      string  `json:"major_name" gorm:"column:major_name"`
-	GenerationName string  `json:"generation_name" gorm:"column:generation_name"`
-	ProgrammeName  string  `json:"programme_name" gorm:"column:programme_name"`
-	SubjectName    string  `json:"subject_name"`
-	Year           uint8   `json:"year" gorm:"column:year"`
-	Semester       uint8   `json:"semester" gorm:"column:semester"`
-	TotalScore     float64 `json:"total_score"`
+	ClassID         int64             `gorm:"column:class_id;not null"`
+	MajorName       string            `json:"major_name" gorm:"column:major_name"`
+	GenerationName  string            `json:"generation_name" gorm:"column:generation_name"`
+	ProgrammeName   string            `json:"programme_name" gorm:"column:programme_name"`
+	Year            uint8             `json:"year" gorm:"column:year"`
+	Semester        uint8             `json:"semester" gorm:"column:semester"`
+	ScoreResSubject []ScoreResSubject `json:"subjects"`
+}
+
+type ScoreResSubject struct {
+	SubjectName string  `json:"subject_name"`
+	TotalScore  float64 `json:"total_score"`
 }

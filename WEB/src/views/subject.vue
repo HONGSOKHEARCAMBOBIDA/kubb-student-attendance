@@ -269,12 +269,7 @@ onMounted(() => {
 <template>
   <div>
     <!-- Filter -->
-    <AppFilterBar :fields="[
-      { slot: 'name', span: 6 }
-      
-    ]"
-    show-back
-    >
+    <AppFilterBar :fields="[{ slot: 'name', span: 6 }]" show-back>
       <template #name>
         <AppInput
           label="ស្វែងរក"
@@ -325,7 +320,9 @@ onMounted(() => {
             accept=".xlsx"
             :http-request="handleUploadRequest"
           >
-            <AppButton icon="Bottom" :loading="importing">នាំចូល</AppButton>
+            <AppButton icon="Bottom" :loading="importing"
+              >នាំចូល(code,name_kh,name_en,credit_hour)</AppButton
+            >
           </el-upload>
         </template>
 

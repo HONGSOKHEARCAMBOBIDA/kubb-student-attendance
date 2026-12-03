@@ -174,7 +174,7 @@ const routes = [
         path: "subject",
         name: "subject",
         component: () => import("../views/subject.vue"),
-        meta: { title: "Subject", showInNav: false }, // no showInNav -> hidden from sidebar
+        meta: { title: "មុខវិជ្ជា", showInNav: false }, // no showInNav -> hidden from sidebar
       },
       {
         path: "Major",

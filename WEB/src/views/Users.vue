@@ -4,7 +4,7 @@
       show-back
       :fields="[
         { slot: 'name', span: 8 },
-         { slot: 'role', span: 5 },
+        { slot: 'role', span: 5 },
         //{ slot: 'quick', span: 8 },
         { slot: 'add', span: 5 },
       ]"
@@ -37,7 +37,7 @@
             :value="role.id"
           />
         </el-select>
-      </template> 
+      </template>
       <!-- <template #quick>
         <div class="custom-style">
           <el-segmented
@@ -50,9 +50,7 @@
       </template> -->
 
       <template #add>
-        <AppButton v-if="candadd"  @click="openCreate">
-          បន្ថែម
-        </AppButton>
+        <AppButton v-if="candadd" @click="openCreate"> បន្ថែម </AppButton>
       </template>
     </AppFilterBar>
 
@@ -76,25 +74,21 @@
             v-if="isStudent"
             size="small"
             @click="openProfileDialog(row)"
-          >មើល</AppButton>
+            >មើល</AppButton
+          >
         </template>
         <template #student_family="{ row }">
-          <AppButton
-            size="small"
-            @click="openFamilyDialog(row)"
-          >មើល</AppButton>
+          <AppButton size="small" @click="openFamilyDialog(row)">មើល</AppButton>
         </template>
         <template #student_education="{ row }">
-          <AppButton
-            size="small"
-            @click="openEducationDialog(row)"
-          >មើល</AppButton>
+          <AppButton size="small" @click="openEducationDialog(row)"
+            >មើល</AppButton
+          >
         </template>
         <template #student_document="{ row }">
-          <AppButton
-            size="small"
-            @click="openDocumentDialog(row)"
-          >មើល</AppButton>
+          <AppButton size="small" @click="openDocumentDialog(row)"
+            >មើល</AppButton
+          >
         </template>
         <template #teacher_profile="{ row }">
           <AppButton
@@ -107,10 +101,7 @@
           />
         </template>
         <template #actions="{ row }">
-            <AppButton
-              v-if="canedit"
-              @click="openEdit(row)"
-            >កែប្រែ</AppButton>
+          <AppButton v-if="canedit" @click="openEdit(row)">កែប្រែ</AppButton>
           <!-- <el-tooltip content="បិទ" placement="top">
             <AppButton
               size="small"
@@ -120,21 +111,17 @@
               @click="toggleStatus(row)"
             />
           </el-tooltip> -->
-          <template v-if="isStudent(row)" >
-              <AppButton
-                v-if="candaddfee"
-                @click="openFeeDialog(row)"
-              >បង់ថ្លៃសិក្សា</AppButton>
-              <AppButton
-                v-if="candaddincome"
-                @click="openIncomeDialog(row)"
-              >បង់ថ្លៃសេវាផ្សេងៗ</AppButton>
-              <AppButton
-                 @click="openHistoryDialog(row)"
-              >មើលលំអិតពីការសិក្សា</AppButton>
-              <AppButton
-                 @click="openScoreDialog(row)"
-              >មើលពិន្ទុ</AppButton>
+          <template v-if="isStudent(row)">
+            <AppButton v-if="candaddfee" @click="openFeeDialog(row)"
+              >បង់ថ្លៃសិក្សា</AppButton
+            >
+            <AppButton v-if="candaddincome" @click="openIncomeDialog(row)"
+              >បង់ថ្លៃសេវាផ្សេងៗ</AppButton
+            >
+            <AppButton @click="openHistoryDialog(row)"
+              >មើលលំអិតពីការសិក្សា</AppButton
+            >
+            <AppButton @click="openScoreDialog(row)">មើលពិន្ទុ</AppButton>
           </template>
         </template>
       </AppTable>
@@ -212,11 +199,7 @@
       </el-form>
 
       <template #footer>
-        <AppButton
-          @click="createDialog = false"
-          :block="false"
-          type="warning"
-        >
+        <AppButton @click="createDialog = false" :block="false" type="warning">
           បោះបង់
         </AppButton>
         <AppButton
@@ -257,36 +240,56 @@
     <TeacherProfile v-model="teacherdialogvisible" :teacher-raw="teacherRaw" />
   </div>
   <Studentstudyhistory
-  v-model="historydialogvisible"
-  :student-raw="studentRaw"
-/>
+    v-model="historydialogvisible"
+    :student-raw="studentRaw"
+  />
 
-<AppDialog
-  v-model="scoredialogvisible"
-  :title="`ពិន្ទុ - ${studentRaw?.name_kh || ''}`"
-  width="90%"
->
-<AppTable
-:data="scores"
-show-index
-:show-pagination="false"
-:columns="[
-  {prop:'major_name',label:'មុខជំនាញ'},
-  {prop:'generation_name',label:'ជំនាន់'},
-   {prop:'programme_name',label:'កម្មវិធី'},
-   {prop:'subject_name',label:'មុខវិជ្ជា'},
-       {prop:'year',label:'ឆ្នាំ',width:'70',align:'center'},
-     {prop:'semester',label:'ឆមាស',width:'70',align:'center'},
-    
-      {prop:'total_score',label:'ពិន្ទុសរុប',width:'80',align:'center'},
-      {slot:'total_score',label:'ស្ថានភាព',width:'80',align:'center'},
-]"
->
-<template #total_score="{row}">
-  <el-text size="small" :type="row.total_score < 40 ? 'danger' : 'primary'">{{ row.total_score < 40 ? 'ធ្លាក់' : 'ជាប់' }}</el-text>
-</template>
-</AppTable>
-</AppDialog>
+  <AppDialog
+    v-model="scoredialogvisible"
+    :title="`ពិន្ទុ - ${studentRaw?.name_kh || ''}`"
+    width="90%"
+  >
+    <AppTable
+    expandable
+      :data="scores"
+      :show-pagination="false"
+      :columns="[
+        { prop: 'major_name', label: 'មុខជំនាញ' },
+        { prop: 'generation_name', label: 'ជំនាន់' },
+        { prop: 'programme_name', label: 'កម្មវិធី' },
+        { prop: 'year', label: 'ឆ្នាំ', width: '70', align: 'center' },
+        { prop: 'semester', label: 'ឆមាស', width: '70', align: 'center' },
+
+
+      ]"
+    >
+
+      <template #expand="{row}">
+        <AppTable
+        show-index
+        :show-pagination="false"
+        :data="row.subjects"
+        :columns="[
+          { prop: 'subject_name', label: 'មុខវិជ្ជា' },
+          { prop: 'total_score', label: 'ពិន្ទុសរុប' },
+                  {
+          slot: 'total_score',
+          label: 'ស្ថានភាព',
+          align: 'center',
+        },
+        ]"
+        >
+      <template #total_score="{ row }">
+        <el-text
+          size="small"
+          :type="row.total_score < 40 ? 'danger' : 'primary'"
+          >{{ row.total_score < 40 ? "ធ្លាក់" : "ជាប់" }}</el-text
+        >
+      </template>      
+      </AppTable>
+      </template>
+    </AppTable>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -300,7 +303,7 @@ import {
   getrole,
   registerUsersMain,
   addFee,
-  getscorebystudent
+  getscorebystudent,
 } from "../api/services";
 import { watch } from "vue";
 import { useUserDataStore } from "../stores/user_data";
@@ -330,7 +333,7 @@ async function openScoreDialog(row) {
   try {
     const res = await getscorebystudent(row.id);
     scores.value = res.data.data || [];
-    console.log(scores.value)
+    console.log(scores.value);
   } catch (e) {
     ElMessage.error(e.response?.data?.message || "Failed to load scores");
   } finally {
@@ -404,9 +407,7 @@ const columns = computed(() => {
   const base = [
     { prop: "name_kh", label: "ឈ្មោះខ្មែរ", minWidth: 130 },
     { prop: "name_en", label: "ឈ្មោះឡាតាំង", width: 130 },
-    ...(adminLevel.value
-      ? [{ prop: "code", label: "កូដ", width: 140 }]
-      : []),
+    ...(adminLevel.value ? [{ prop: "code", label: "កូដ", width: 140 }] : []),
     { slot: "gender", label: "ភេទ", width: 70 },
     { prop: "role_name", label: "តួនាទី", width: 100 },
   ];
@@ -489,7 +490,7 @@ const candaddfee = computed(() =>
 const candaddincome = computed(() =>
   userDataStore.permissions?.some((p) => p.name === "add.income"),
 );
-const adminLevel = computed(() => userDataStore.level === 7)
+const adminLevel = computed(() => userDataStore.level === 7);
 const createForm = reactive({
   name_kh: "",
   name_en: "",
