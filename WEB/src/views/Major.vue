@@ -409,7 +409,7 @@ async function searchSubjects(query) {
     const res = await getSubject(params);
 
     subjectOptions.value = (res.data.data || []).map((c) => ({
-      label: c.name_kh,
+      label: `${c.name_kh}-${c.name_en}`,
       value: c.id,
       raw: c,
     }));

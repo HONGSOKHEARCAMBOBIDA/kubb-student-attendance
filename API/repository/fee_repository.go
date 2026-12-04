@@ -161,14 +161,17 @@ func (r *feerepository) AddFee(ctx context.Context, input request.FeeRequestCrea
 		var class model.Class
 		var feeschedule model.FeeSchedule
 		var scholarship model.Schoolarship
-		userClass := model.UserClass{
+		var userclass model.UserClass
+		err := tx.Where("user_id =? AND class_id =? AND fee_status !=?", input.StudentID, input.ClassID, model.FeeStatusUserClassDELETED).Attrs(model.UserClass{
 			UserID:    int64(input.StudentID),
 			ClassID:   int64(input.ClassID),
 			IsActive:  true,
 			Status:    model.UserClassStatusSTUDY,
 			FeeStatus: model.FeeStatusUserClassACTIVE,
-		}
-		if err := tx.Create(&userClass).Error; err != nil {
+		}).FirstOrCreate(&userclass).Error
+		// Attrs កំណត់តម្លៃសម្រាប់ Record ថ្មី ប្រសិនបើរកមិនឃើញ
+		// FirstOrCreate បើរកឃើញ Record → យក Record ដែលមានស្រាប់មកដាក់ក្នុង userclass    បើរកមិនឃើញ → បង្កើត Record ថ្មីជាមួយតម្លៃក្នុង Attrs()។
+		if err != nil {
 			return err
 		}
 		if err := tx.First(&majorprice, input.MajorPriceID).Error; err != nil {
@@ -191,7 +194,7 @@ func (r *feerepository) AddFee(ctx context.Context, input request.FeeRequestCrea
 		}
 		NetAmount := BaseAmount - scholarshipdiscount
 		fee := model.Fee{
-			UserClassID:   userClass.ID,
+			UserClassID:   userclass.ID,
 			UserID:        input.StudentID,
 			ClassID:       input.ClassID,
 			MajorID:       int(*class.MajorID),

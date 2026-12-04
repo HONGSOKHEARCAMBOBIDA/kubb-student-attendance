@@ -5,11 +5,12 @@ import "mysql/model/base"
 type UserClassStatus string
 
 const (
-	UserClassStatusSTUDY      UserClassStatus = "STUDY"
-	UserClassStatusSUSPEND    UserClassStatus = "SUSPEND"
-	UserClassStatusTRANSFER   UserClassStatus = "TRANSFER"
-	UserClassStatusDROPPED    UserClassStatus = "DROPPED"
-	UserClassStatusEXAMBANNED UserClassStatus = "EXAM_BANNED"
+	UserClassStatusSTUDY           UserClassStatus = "STUDY"
+	UserClassStatusSUSPEND         UserClassStatus = "SUSPEND"
+	UserClassStatusTRANSFER        UserClassStatus = "TRANSFER"
+	UserClassStatusDROPPED         UserClassStatus = "DROPPED"
+	UserClassStatusEXAMBANNED      UserClassStatus = "EXAM_BANNED"
+	UserClassStatusWAITINGNEXTTERM UserClassStatus = "WAITING_NEXT_TERM"
 )
 
 type FeeStatusUserClass string
