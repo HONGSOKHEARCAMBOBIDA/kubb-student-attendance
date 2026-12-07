@@ -417,12 +417,11 @@ const studentcolumn = [
   { prop: "code", label: "អត្តលេខ", width: 150 },
   { prop: "name_kh", label: "ឈ្មោះខ្មែរ", minwidth: 100 },
   { prop: "name_en", label: "ឈ្មោះអង់គ្លេស", minwidth: 100 },
-  { slot: "gender", label: "ភេទ", width: 70},
+  { slot: "gender", label: "ភេទ", width: 50},
   
-  { slot: "status", label: "ស្ថានភាព", width: 180},
-  { prop: "fee_status", label: "បង់ប្រាក់", width: 100 },
-  { prop: "exam_in_date", label: "ថ្ងៃ-ខែ-ឆ្នាំ ប្រឡងចូល", width: 130,align:'center'  },
-  { prop: "exam_out_date", label: "ថ្ងៃ-ខែ-ឆ្នាំ ប្រឡងចេញ", width: 130,align:'center'  },
+  { slot: "status", label: "ស្ថានភាព", width: 220},
+  { prop: "exam_in_date", label: "ប្រឡងចូល", width: 100,align:'center'  },
+  { prop: "exam_out_date", label: "ប្រឡងចេញ", width: 100,align:'center'  },
   {prop: "note",label:"សម្គាល់",minwidth: 100,align:'center'}
 ];
 

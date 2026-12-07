@@ -331,7 +331,6 @@ func (s *authservice) Register(ctx context.Context, input request.RegisterReques
 					UserID:          int64(u.ID),
 					ClassID:         int64(input.ClassID),
 					Status:          model.UserClassStatusSTUDY,
-					FeeStatus:       model.FeeStatusUserClassACTIVE,
 					StatusChangedAt: nil,
 				})
 			}
@@ -354,10 +353,9 @@ func (s *authservice) CreateUserClass(ctx context.Context, input request.UserCla
 			newdata := make([]model.UserClass, 0, len(input.UserIDs))
 			for _, n := range input.UserIDs {
 				newdata = append(newdata, model.UserClass{
-					UserID:    n.UserID,
-					ClassID:   input.ClassID,
-					Status:    model.UserClassStatusSTUDY,
-					FeeStatus: model.FeeStatusUserClassACTIVE,
+					UserID:  n.UserID,
+					ClassID: input.ClassID,
+					Status:  model.UserClassStatusSTUDY,
 				})
 			}
 

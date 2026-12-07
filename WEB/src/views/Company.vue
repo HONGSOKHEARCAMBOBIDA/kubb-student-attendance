@@ -120,6 +120,7 @@
       @edit-telegram="openEditTelegram"
       @toggle-status="handleToggleStatus"
       @import="openImport"
+      @insert-userclass="openInsertUserclass"
       @copy="openCopy"
       @schedule="openSchedule"
       @score-import="openScoreImport"
@@ -198,6 +199,11 @@
     />
 
     <ScoreViewDialog v-model="scoreViewDialog" :class-row="scoreViewClassRow" />
+    <Admission
+  v-model="insertuserclassDialog"
+  :class-row="insertUserClassRow"
+  @saved="fetchClasses"
+/>
   </div>
 </template>
 
@@ -234,6 +240,7 @@ import AppInput from "../../components/AppInput.vue";
 import AppSelect from "../../components/AppSelect.vue";
 import { updateexamfinal } from "../api/services";
 import ExamPlatform from "../../components/ExamPlatform.vue";
+import Admission from "../../components/Admission.vue";
 const notify = useNotification();
 const userDataStore = useUserDataStore();
 
@@ -547,6 +554,14 @@ function openScoreImport(row) {
 }
 
 /* ---------------- score view ---------------- */
+
+const insertuserclassDialog = ref(false);
+const insertUserClassRow = ref(null);
+
+function openInsertUserclass(row) {
+  insertUserClassRow.value = row;
+  insertuserclassDialog.value = true;
+}
 
 const scoreViewDialog = ref(false);
 const scoreViewClassRow = ref(null);

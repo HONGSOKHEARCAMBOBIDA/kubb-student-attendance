@@ -6,9 +6,7 @@ import (
 
 type Fee struct {
 	base.ModelBase
-	UserClassID   int     `gorm:"not null;index" json:"user_class_id"`
 	UserID        int     `gorm:"not null;index" json:"user_id"`
-	ClassID       int     `gorm:"not null;index" json:"class_id"`
 	MajorID       int     `gorm:"not null" json:"major_id"`
 	GenerationID  int     `gorm:"not null" json:"generation_id"`
 	ProgrammeID   int     `gorm:"not null" json:"programme_id"`

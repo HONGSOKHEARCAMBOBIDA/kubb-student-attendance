@@ -35,6 +35,8 @@ const (
 	DeleteExamPlatform       = "delete.exam.platform/:id"
 	GetExamPlatform          = "get.exam.platform/:id"
 	UploadExamDocument       = "upload.exam.document"
+	InsertUserClass          = "insert.user.class/:id"
+	ViewAdmission            = "view.admission/:id"
 	// User
 	AddUser           = "add.user"
 	AddUserMain       = "add.user.main"

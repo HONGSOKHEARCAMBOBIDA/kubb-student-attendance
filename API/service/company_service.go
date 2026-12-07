@@ -45,6 +45,8 @@ type CompanyService interface {
 	CreateClassDetail(ctx context.Context, input []request.ClassDetail) error
 	GetClassDetail(ctx context.Context, classID int) ([]response.ClassDetail, error)
 	UpdateClassDetail(ctx context.Context, id int, input request.ClassDetail) error
+	InsertUserClass(ctx context.Context, id int, studentIDs []int) error
+	GetAdmission(ctx context.Context, id int) ([]response.Admission, error)
 }
 
 type companyservice struct {
@@ -333,7 +335,7 @@ func (s *companyservice) GetClass(id int, ctx context.Context, pf request.Pagina
 	var students []response.StudentWithClass
 	if err := s.db.WithContext(ctx).Table("user u").
 		Joins("INNER JOIN user_class uc ON uc.user_id = u.id").
-		Where("uc.class_id IN ? AND uc.fee_status != ?", classIDs, model.FeeStatusUserClassDELETED).
+		Where("uc.class_id IN ?", classIDs).
 		Select(`
 		u.id AS id,
 		u.name_kh AS name_kh,
@@ -343,7 +345,6 @@ func (s *companyservice) GetClass(id int, ctx context.Context, pf request.Pagina
 		uc.class_id AS class_id,
 		uc.status AS status,
 		uc.id AS user_class_id,
-		uc.fee_status AS fee_status,
 		uc.exam_in AS exam_in,
 		uc.exam_out AS exam_out,
 		uc.exam_in_date AS exam_in_date,
@@ -841,4 +842,70 @@ func (s *companyservice) SaveFaculty(ctx context.Context, input *model.Faculty) 
 	defer cancel()
 
 	return s.db.WithContext(ctx).Save(input).Error
+}
+
+func (s *companyservice) InsertUserClass(ctx context.Context, classID int, studentIDs []int) error {
+	if len(studentIDs) == 0 {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
+	defer cancel()
+
+	records := make([]model.UserClass, 0, len(studentIDs))
+	for _, studentID := range studentIDs {
+		records = append(records, model.UserClass{
+			UserID:   int64(studentID),
+			ClassID:  int64(classID),
+			IsActive: true,
+			Status:   model.UserClassStatusSTUDY,
+		})
+	}
+
+	if err := s.db.WithContext(ctx).CreateInBatches(&records, 100).Error; err != nil {
+		return fmt.Errorf("insert user classes (class_id=%d): %w", classID, err)
+	}
+
+	return nil
+}
+
+func (s *companyservice) GetAdmission(
+	ctx context.Context,
+	id int,
+) ([]response.Admission, error) {
+
+	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
+	defer cancel()
+
+	var data []response.Admission
+
+	err := s.db.WithContext(ctx).
+		Table("admissions AS a").
+		Select(`
+            a.id AS id,
+            a.student_id AS student_id,
+            u.name_kh AS name_kh,
+            u.name_en AS name_en,
+            u.gender AS gender,
+            u.code AS code,
+            g.name_kh AS generation_name,
+            p.name AS programme_name,
+            f.name AS faculty_name,
+            m.name_kh AS major_name,
+            s.name AS shift_name
+        `).
+		Joins("LEFT JOIN user u ON u.id = a.student_id").
+		Joins("LEFT JOIN generation g ON g.id = a.generation_id").
+		Joins("LEFT JOIN programmes p ON p.id = a.programme_id").
+		Joins("LEFT JOIN faculties f ON f.id = a.faculty_id").
+		Joins("LEFT JOIN major m ON m.id = a.major_id").
+		Joins("LEFT JOIN shift s ON s.id = a.shift_id").
+		// Where("a.student_id = ?", id).
+		Scan(&data).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
 }

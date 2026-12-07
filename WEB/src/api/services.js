@@ -215,6 +215,7 @@ export const updateMajorPrice = (id, data) =>
 export const getFeeschedule = () => api.get("/view.fee.schedule");
 export const addFee = (data) => api.post("/add.fee", data);
 export const getUserClasss = (id) => api.get(`/view.user.class/${id}`);
+export const insertuserclass = (id,data) => api.post(`/insert.user.class/${id}`,data)
 export const getSchoolarship = () => api.get(`/view.schoolarship`);
 export const addFeeTransaction = (data) =>
   api.post("/add.fee.transaction", data);
@@ -222,6 +223,7 @@ export const printInvoice = (id) => api.get(`/print.invoice/${id}`);
 export const deletefeetransaction = (id) =>
   api.delete(`/delete.fee.transaction/${id}`);
 export const deletefee = (id) => api.delete(`/delete.fee/${id}`);
+export const getadmission = (id) => api.get(`/view.admission/${id}`)
 
 export const getincomecategory = () => api.get("/view.income.category");
 export const addincome = (data) => api.post("/add.income", data);

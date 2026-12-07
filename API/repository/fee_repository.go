@@ -40,49 +40,38 @@ func (r *feerepository) GetUserClass(ctx context.Context, userID int) ([]respons
 	var data []response.UserClass
 
 	err := r.db.WithContext(ctx).
-		Table("user_class uc").
+		Table("fees f").
 		Select(`
-			uc.id AS id,
+			f.id AS fee_id,
 			u.id AS user_id,
 			u.name_kh AS name_kh,
 			u.name_en AS name_en,
 			u.gender AS gender,
 			u.code AS code,
-			c.id AS class_id,
-			c.name AS class_name,
-			c.type AS type,
-			c.is_active AS active,
 			m.id AS major_id,
 			m.name_kh AS major_name,
-			s.id AS shift_id,
-			s.name AS shift_name,
 			g.id AS generation_id,
 			g.name_kh AS generation_name,
 			g.start_year AS generation_start,
 			g.end_year AS generation_end,
-			c.year AS year,
-			c.`+"`group`"+` AS group_name,
-			c.term AS term,
+			f.year AS year,
+			f.term AS term,
 			p.id AS programme_id,
 			p.name AS programme_name,
 			sc.description AS schoolarship,
-			f.description AS fee_schedule,
-			COALESCE(fe.amount, 0) AS amount,
-			COALESCE(fe.discount, 0) AS discount,
-			COALESCE(fe.total, 0) AS total,
-			COALESCE(fe.paid_amount,0) AS paid_amount,
-			COALESCE(fe.id, 0) AS fee_id
+			fs.description AS fee_schedule,
+			COALESCE(f.amount, 0) AS amount,
+			COALESCE(f.discount, 0) AS discount,
+			COALESCE(f.total, 0) AS total,
+			COALESCE(f.paid_amount,0) AS paid_amount
 		`).
-		Joins("JOIN user u ON u.id = uc.user_id").
-		Joins("JOIN class c ON c.id = uc.class_id").
-		Joins("LEFT JOIN major m ON m.id = c.major_id").
-		Joins("LEFT JOIN generation g ON g.id = c.generation_id").
-		Joins("LEFT JOIN shift s ON s.id = c.shift_id").
-		Joins("LEFT JOIN programmes p ON p.id = c.programme_id").
-		Joins("INNER JOIN fees fe ON fe.user_class_id = uc.id").
-		Joins("LEFT JOIN scholarships sc ON sc.id = fe.scholarship_id").
-		Joins("LEFT JOIN fee_schedules f ON f.id = fe.fee_schedule_id").
-		Where("uc.user_id = ?", userID).
+		Joins("LEFT JOIN user u ON u.id = f.user_id").
+		Joins("LEFT JOIN major m ON m.id = f.major_id").
+		Joins("LEFT JOIN generation g ON g.id = f.generation_id").
+		Joins("LEFT JOIN programmes p ON p.id = f.programme_id").
+		Joins("LEFT JOIN scholarships sc ON sc.id = f.scholarship_id").
+		Joins("LEFT JOIN fee_schedules fs ON fs.id = f.fee_schedule_id").
+		Where("f.user_id = ?", userID).
 		Scan(&data).Error
 	if err != nil {
 		return nil, err
@@ -158,50 +147,52 @@ func (r *feerepository) GetSchoolarship(ctx context.Context) ([]model.Schoolarsh
 func (r *feerepository) AddFee(ctx context.Context, input request.FeeRequestCreate) error {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var majorprice model.MajorPrice
-		var class model.Class
 		var feeschedule model.FeeSchedule
 		var scholarship model.Schoolarship
-		var userclass model.UserClass
-		err := tx.Where("user_id =? AND class_id =? AND fee_status !=?", input.StudentID, input.ClassID, model.FeeStatusUserClassDELETED).Attrs(model.UserClass{
-			UserID:    int64(input.StudentID),
-			ClassID:   int64(input.ClassID),
-			IsActive:  true,
-			Status:    model.UserClassStatusSTUDY,
-			FeeStatus: model.FeeStatusUserClassACTIVE,
-		}).FirstOrCreate(&userclass).Error
-		// Attrs កំណត់តម្លៃសម្រាប់ Record ថ្មី ប្រសិនបើរកមិនឃើញ
-		// FirstOrCreate បើរកឃើញ Record → យក Record ដែលមានស្រាប់មកដាក់ក្នុង userclass    បើរកមិនឃើញ → បង្កើត Record ថ្មីជាមួយតម្លៃក្នុង Attrs()។
-		if err != nil {
-			return err
-		}
 		if err := tx.First(&majorprice, input.MajorPriceID).Error; err != nil {
-			return err
-		}
-		if err := tx.First(&class, input.ClassID).Error; err != nil {
 			return err
 		}
 		if err := tx.First(&feeschedule, input.FeeScheduleID).Error; err != nil {
 			return err
 		}
+		var major model.Major
+		if err := tx.First(&major, input.MajorID).Error; err != nil {
+			return err
+		}
+		var admission model.Admission
+		err := tx.Where("student_id = ? AND generation_id = ? AND programme_id = ? AND faculty_id = ? AND major_id = ?",
+			input.StudentID, input.GenerationID, input.ProgrammeID, major.FacultyID, major.ID).
+			Attrs(model.Admission{
+				StudentID:    input.StudentID,
+				GenerationID: input.GenerationID,
+				ProgrammeID:  input.ProgrammeID,
+				FacultyID:    major.FacultyID,
+				MajorID:      int(major.ID),
+				ShiftID:      input.ShiftID,
+				Date:         input.Date,
+				Description:  "សិស្សចុះឈ្មោះចូលរៀន",
+				Active:       true,
+			}).FirstOrCreate(&admission).Error
+		if err != nil {
+			return err
+		}
 		BaseAmount := helper.GetFeeAmountPerYear(majorprice, feeschedule)
 		var scholarshipdiscount float64
 
-		if input.SchoolarshipID != nil && *input.SchoolarshipID > 0 {
-			if err := tx.First(&scholarship, input.SchoolarshipID).Error; err != nil {
+		if input.SchgolarshipID != nil && *input.SchgolarshipID > 0 {
+			if err := tx.First(&scholarship, input.SchgolarshipID).Error; err != nil {
 				return err
 			}
 			scholarshipdiscount = helper.CalculateDiscountBySchoolarship(BaseAmount, &scholarship)
 		}
 		NetAmount := BaseAmount - scholarshipdiscount
 		fee := model.Fee{
-			UserClassID:   userclass.ID,
 			UserID:        input.StudentID,
-			ClassID:       input.ClassID,
-			MajorID:       int(*class.MajorID),
-			GenerationID:  int(*class.GenerationID),
-			ProgrammeID:   int(*class.ProgrammeID),
-			Year:          class.Year,
-			Term:          &class.Term,
+			MajorID:       input.MajorID,
+			GenerationID:  input.GenerationID,
+			ProgrammeID:   input.ProgrammeID,
+			Year:          input.Year,
+			Term:          &input.Term,
 			ScholarshipID: &scholarship.ID,
 			FeeScheduleID: input.FeeScheduleID,
 			Date:          input.Date,
@@ -324,8 +315,8 @@ func (r *feerepository) PrintInvoice(ctx context.Context, id int) (response.Prin
 			p.name           AS programme_name,
 			g.code        AS generation_name,
 			m.name_kh        AS major_name,
-			c.term           AS term,
-			c.year           AS year,
+			f.term           AS term,
+			f.year           AS year,
 			ft.code          AS transacntion_code,
 			ft.date          AS date,
 			ft.due_date      AS due_date,
@@ -345,7 +336,6 @@ func (r *feerepository) PrintInvoice(ctx context.Context, id int) (response.Prin
 		Joins("LEFT JOIN programmes p ON p.id = f.programme_id").
 		Joins("LEFT JOIN generation g ON g.id = f.generation_id").
 		Joins("LEFT JOIN major m ON m.id = f.major_id").
-		Joins("LEFT JOIN class c ON c.id = f.class_id").
 		Where("ft.id = ?", id).
 		Scan(&data)
 	data.Date = helper.FormatDate(data.Date)
@@ -426,12 +416,6 @@ func (r *feerepository) DeleteFee(ctx context.Context, id int) error {
 				Delete(&model.Installment{}).Error; err != nil {
 				return err
 			}
-		}
-
-		if err := tx.Model(&model.UserClass{}).
-			Where("id = ?", fee.UserClassID).
-			Update("fee_status", model.FeeStatusUserClassDELETED).Error; err != nil {
-			return err
 		}
 
 		return tx.Delete(&fee).Error

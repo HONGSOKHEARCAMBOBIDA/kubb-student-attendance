@@ -102,6 +102,13 @@
             >បិទ/បើក ថ្នាក់</AppButton
           >
           <AppButton
+          v-if="adminLevel"
+          :disabled="row.is_active === false"
+          @click="$emit('insert-userclass', row)"
+          >
+          បញ្ជូលសិស្ស
+          </AppButton>
+          <AppButton
             v-if="adminLevel"
             :disabled="row.is_active === false"
             @click="$emit('import', row)"
@@ -176,6 +183,7 @@ defineEmits([
   "edit-telegram",
   "toggle-status",
   "import",
+  "insert-userclass",
   "copy",
   "schedule",
   "score-import",

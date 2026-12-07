@@ -106,6 +106,8 @@ func SetupRoutes(r *gin.Engine) {
 		auth.POST(route.AddUserClass, middleware.PermissionMiddleware(permission.AddUserClass), authcontroller.CreateUserClass)
 		auth.PUT(route.UpdateUserClass, middleware.PermissionMiddleware(permission.UpdateUserClass), authcontroller.UpdateUserClass)
 		auth.GET(route.ViewUserClass, middleware.PermissionMiddleware(permission.ViewUserClass), feecontroller.GetUserClass)
+		auth.POST(route.InsertUserClass, middleware.PermissionMiddleware(permission.AddUserClass), classcontroller.InsertUserClass)
+		auth.GET(route.ViewAdmission, middleware.PermissionMiddleware(permission.ViewUserClass), classcontroller.GetAdmission)
 
 		// Role
 		auth.GET(route.ViewRole, middleware.PermissionMiddleware(permission.ViewRole), authcontroller.GetRole)

@@ -15,3 +15,7 @@ type UserClassUpdateStatus struct {
 	Status model.UserClassStatus `json:"status"`
 	Note   string                `json:"note"`
 }
+
+type UserClassRequest struct {
+	StudentID int `json:"student_id"`
+}

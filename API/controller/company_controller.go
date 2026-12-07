@@ -434,3 +434,34 @@ func (cr *CompanyController) UpdateClassDetail(c *gin.Context) {
 	}
 	res.OK(c, 200)
 }
+
+func (cr *CompanyController) InsertUserClass(c *gin.Context) {
+	id, ok := helper.GetParamID(c)
+	if !ok {
+		return
+	}
+	var studentIDs []int
+	if err := c.ShouldBindJSON(&studentIDs); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := cr.service.InsertUserClass(c.Request.Context(), id, studentIDs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	share.ResponseSuccess(c, http.StatusOK, "Created")
+}
+
+func (cr *CompanyController) GetAdmission(c *gin.Context) {
+	id, ok := helper.GetParamID(c)
+	if !ok {
+		return
+	}
+	data, err := cr.service.GetAdmission(c, id)
+	if err != nil {
+		share.ResponseError(c, http.StatusNotFound, err.Error())
+		return
+	}
+	share.RespondDate(c, 200, data)
+}

@@ -2,13 +2,14 @@
 import { ref, reactive, watch, computed, markRaw } from "vue";
 import {
   getMajorPrice,
-  getClass,
   addFee,
   getFeeschedule,
   getUserClasss,
   getSchoolarship,
   deletefeetransaction,
-  deletefee
+  deletefee,
+  printInvoice,
+  getShift,
 } from "../src/api/services";
 import AppButton from "./AppButton.vue";
 import AppDialog from "./AppDialog.vue";
@@ -18,24 +19,42 @@ import { useNotification } from "../composables/useNotification.js";
 import AppTable from "./AppTable.vue";
 import FeeTransactionDialog from "./FeeTransactionDialog.vue";
 import InvoicePrint from "./InvoicePrint.vue";
-import { printInvoice } from "../src/api/services";
 import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
 import { Delete } from "@element-plus/icons-vue";
 
+const props = defineProps({
+  studentRaw: { type: Object, default: () => ({}) },
+  modelValue: { type: Boolean, default: false },
+  generations: { type: Array, default: () => [] },
+  programmes: { type: Array, default: () => [] },
+  majors: { type: Array, default: () => [] },
+});
+
+const shifts = ref([]);
+
+const emit = defineEmits(["update:modelValue", "saved"]);
+const notify = useNotification();
+
+function errMsg(e, fallback = "មានបញ្ហាក្នុងការទាញទិន្នន័យ") {
+  return e?.response?.data?.error || fallback;
+}
+
+/* ---------------- delete ---------------- */
 async function deleteFeeTransaction(row) {
-   await ElMessageBox.confirm(
-    `លុបការបង់ប្រាក់ ${row.fee_transaction_total}$?`,
-    "សូមបញ្ជាក់",
-    { type: "warning" },
-  ); 
   try {
+    await ElMessageBox.confirm(
+      `លុបការបង់ប្រាក់ ${row.fee_transaction_total}$?`,
+      "សូមបញ្ជាក់",
+      { type: "warning" },
+    );
     await deletefeetransaction(row.fee_transacntion_id);
     ElMessage.success("លុបការបង់ប្រាក់បានជោគជ័យ");
     fetchUserClass();
   } catch (e) {
+    if (e === "cancel" || e === "close") return;
     ElNotification.error({
       title: "Error",
-      message: e.response?.data?.error,
+      message: errMsg(e, "មិនអាចលុបការបង់ប្រាក់បានទេ"),
       offset: 100,
     });
   }
@@ -53,44 +72,36 @@ async function handleDeleteFee(row) {
         icon: markRaw(Delete),
         confirmButtonClass: "el-button--danger",
         distinguishCancelAndClose: true,
-      }
+      },
     );
-
     await deletefee(row.fee_id);
-    
     ElMessage.success("លុបថ្លៃសិក្សាបានជោគជ័យ");
     fetchUserClass();
   } catch (e) {
-    // អ្នកប្រើចុចបោះបង់ មិនចាំបាច់បង្ហាញ Error ទេ
     if (e === "cancel" || e === "close") return;
-
     ElNotification.error({
       title: "កំហុស",
-      message: e.response?.data?.error || "មិនអាចលុបថ្លៃសិក្សាបានទេ",
+      message: errMsg(e, "មិនអាចលុបថ្លៃសិក្សាបានទេ"),
       offset: 100,
     });
   }
 }
 
+/* ---------------- print ---------------- */
 const invoiceRef = ref(null);
 const invoice = ref({});
 
 async function onPrint(installment) {
-  const res = await printInvoice(installment.fee_transacntion_id); // the ft.id, not the installment id
-  invoice.value = res.data.data;
-  await invoiceRef.value.print();
+  try {
+    const res = await printInvoice(installment.fee_transacntion_id);
+    invoice.value = res.data.data;
+    await invoiceRef.value.print();
+  } catch (e) {
+    notify.error(errMsg(e, "មិនអាចព្រីនវិក័យបត្របានទេ"));
+  }
 }
 
-const props = defineProps({
-  studentRaw: { type: Object, default: () => ({}) },
-  modelValue: { type: Boolean, default: false },
-  generations: { type: Array, default: () => [] },
-  programmes: { type: Array, default: () => [] },
-  majors: { type: Array, default: () => [] },
-});
-
-const emit = defineEmits(["update:modelValue", "saved"]);
-const notify = useNotification();
+/* ---------------- table config ---------------- */
 const title = computed(() =>
   props.studentRaw?.name_kh
     ? `និស្សិតឈ្មោះ ${props.studentRaw.name_kh} | ភេទ ${
@@ -98,22 +109,18 @@ const title = computed(() =>
       } | អត្តលេខ ${props.studentRaw.code}`
     : "បង់លុយនិស្សិត",
 );
+
 const installmentColumns = [
   { prop: "sequence_no", label: "លើកទី", minWidth: 120, align: "center" },
-  {
-    prop: "due_date",
-    label: "ថ្ងៃ-ខែ ត្រូវបង់",
-    minWidth: 120,
-    align: "center",
-  },
+  { prop: "due_date", label: "ថ្ងៃ-ខែ ត្រូវបង់", minWidth: 120, align: "center" },
   { slot: "amount", label: "ចំនួនត្រូវបង់", minWidth: 120, align: "center" },
   { slot: "fee_transaction_total", label: "ចំនួនបានបង់", minWidth: 120, align: "center" },
   { prop: "status", label: "ស្ថានភាព", minWidth: 120, align: "center" },
 ];
+
+/* ---------------- state ---------------- */
 const saving = ref(false);
-const loading = ref(false);
 const majorprices = ref([]);
-const classes = ref([]);
 const feeschedules = ref([]);
 const userClasses = ref([]);
 const scholarships = ref([]);
@@ -121,15 +128,60 @@ const loadingUserClass = ref(false);
 
 const payDialog = ref(false);
 const selectedInstallment = ref(null);
+
 function openPay(installment) {
   selectedInstallment.value = installment;
   payDialog.value = true;
 }
+
 async function onPaid() {
   await fetchUserClass();
   emit("saved");
 }
 
+const filters = reactive({
+  major_id: null,
+  generation_id: null,
+  programme_id: null,
+  year: null,
+});
+
+const form = reactive({
+  major_price_id: null,
+  fee_schedule_id: null,
+  scholarship_id: null,
+  term: null,
+  date: new Date().toISOString().slice(0, 10),
+  shift_id: null
+});
+
+const yearOptions = [1, 2, 3, 4].map((y) => ({
+  label: `ឆ្នាំទី ${y}`,
+  value: y,
+}));
+
+const termOptions = [1, 2].map((t) => ({
+  label: `វគ្គទី ${t}`,
+  value: t,
+}));
+
+const majorPriceOptions = computed(() =>
+  majorprices.value.map((p) => ({
+    label: `${p.year_fee}/១ឆ្នាំ | ${p.semester_fee}/១ឆមាស | ${p.quarter_fee}/៣ខែ | ${p.monthly_fee}/១ខែ`,
+    value: p.id,
+  })),
+);
+
+// all filters must be chosen before we can look up a price
+const filtersComplete = computed(
+  () =>
+    !!filters.major_id &&
+    !!filters.generation_id &&
+    !!filters.programme_id &&
+    !!filters.year,
+);
+
+/* ---------------- fetchers ---------------- */
 async function fetchUserClass() {
   userClasses.value = [];
   if (!props.studentRaw?.id) return;
@@ -143,47 +195,18 @@ async function fetchUserClass() {
     loadingUserClass.value = false;
   }
 }
-const filters = reactive({
-  major_id: null,
-  generation_id: null,
-  programme_id: null,
-  year: null,
-});
 
-const form = reactive({
-  class_id: null,
-  major_price_id: null,
-  fee_schedule_id: null,
-  scholarship_id: null,
-  date: new Date().toISOString().slice(0, 10),
-});
-
-const yearOptions = [1, 2, 3, 4].map((y) => ({
-  label: `ឆ្នាំទី ${y}`,
-  value: y,
-}));
-
-const classOptions = computed(
-  () =>
-    classes.value.map((c) => ({
-      label: `ថ្នាក់${c.name} - ជំនាញ${c.major_name} - ${c.generation_name} - កម្រិត${c.programme_name} - វេន${c.shift_name} - ឆ្នាំ${c.year} - ឆមាស${c.semester}`,
-      value: c.id,
-    })), // adjust field if not `name`
-);
-
-const majorPriceOptions = computed(() =>
-  majorprices.value.map((p) => ({
-    label: `${p.year_fee}/១ឆ្នាំ | ${p.semester_fee}/១ឆមាស | ${p.quarter_fee}/៣ខែ | ${p.monthly_fee}/១ខែ`, // adjust to whatever best describes a price row
-    value: p.id,
-  })),
-);
-
-const selectedClass = computed(() =>
-  classes.value.find((c) => c.id === form.class_id),
-);
-
-function errMsg(e, fallback = "មានបញ្ហាក្នុងការទាញទិន្នន័យ") {
-  return e.response?.data?.error || fallback;
+async function fetchShifts() {
+  shifts.value = [];
+  try {
+    const res = await getShift();
+    shifts.value = (res.data.data || []).map((s) => ({
+      label: s.name,
+      value: s.id,
+    }));
+  } catch (e) {
+    notify.error(errMsg(e));
+  }
 }
 
 async function fetchFeeSchedule() {
@@ -191,7 +214,7 @@ async function fetchFeeSchedule() {
     const res = await getFeeschedule();
     feeschedules.value = (res.data.data || []).map((f) => ({
       label: f.description,
-      value: f.id, // was installment_count: backend needs the schedule ID
+      value: f.id,
     }));
   } catch (e) {
     notify.error(errMsg(e));
@@ -203,41 +226,24 @@ async function fetchSchoolarship() {
     const res = await getSchoolarship();
     scholarships.value = (res.data.data || []).map((f) => ({
       label: f.description,
-      value: f.id, // was installment_count: backend needs the schedule ID
+      value: f.id,
     }));
   } catch (e) {
     notify.error(errMsg(e));
   }
 }
 
-async function fetchClasses() {
-  loading.value = true;
-  try {
-    const res = await getClass({
-      major_id: filters.major_id || undefined,
-      generation_id: filters.generation_id || undefined,
-      programme_id: filters.programme_id || undefined,
-      year: filters.year || undefined,
-    });
-    classes.value = res.data.data || [];
-  } catch (e) {
-    notify.error(errMsg(e, ""));
-  } finally {
-    loading.value = false;
-  }
-}
-
-// Prices are driven by the selected class, so price and class always match
-async function fetchMajorPrice(cls) {
+// Prices are driven directly by the filters (no class needed)
+async function fetchMajorPrice() {
   majorprices.value = [];
   form.major_price_id = null;
-  if (!cls) return;
+  if (!filtersComplete.value) return;
   try {
     const res = await getMajorPrice({
-      major_id: cls.major_id || undefined,
-      year: cls.year || undefined,
-      programme_id: cls.programme_id || undefined,
-      generation_id: cls.generation_id || undefined,
+      major_id: filters.major_id,
+      generation_id: filters.generation_id,
+      programme_id: filters.programme_id,
+      year: filters.year,
     });
     majorprices.value = res.data.data || [];
     if (majorprices.value.length === 1) {
@@ -248,17 +254,20 @@ async function fetchMajorPrice(cls) {
   }
 }
 
+/* ---------------- form ---------------- */
 function resetForm() {
   Object.assign(form, {
-    class_id: null,
     major_price_id: null,
     fee_schedule_id: null,
     scholarship_id: null,
+    term: null,
+    shift_id: null,
     date: new Date().toISOString().slice(0, 10),
   });
   majorprices.value = [];
 }
 
+// Dialog opened -> reset and load base data
 watch(
   () => props.modelValue,
   (open) => {
@@ -273,31 +282,26 @@ watch(
     fetchFeeSchedule();
     fetchUserClass();
     fetchSchoolarship();
+    fetchShifts(); 
   },
 );
 
-// Filters changed -> reload classes, clear dependent selections
+// Filters changed -> reload prices
 watch(
   filters,
   () => {
     if (!props.modelValue) return;
-    form.class_id = null;
-    majorprices.value = [];
-    form.major_price_id = null;
-    fetchClasses();
+    fetchMajorPrice();
   },
   { deep: true },
 );
 
-// Class changed -> load matching prices
-watch(
-  () => form.class_id,
-  () => fetchMajorPrice(selectedClass.value),
-);
-
 function validate() {
   if (!props.studentRaw?.id) return "មិនមាននិស្សិត";
-  if (!form.class_id) return "សូមជ្រើសរើសថ្នាក់";
+  if (!filters.major_id) return "សូមជ្រើសរើសជំនាញ";
+  if (!filters.generation_id) return "សូមជ្រើសរើសជំនាន់";
+  if (!filters.programme_id) return "សូមជ្រើសរើសកម្មវិធីសិក្សា";
+  if (!filters.year) return "សូមជ្រើសរើសឆ្នាំ";
   if (!form.major_price_id) return "សូមជ្រើសរើសតម្លៃមុខជំនាញ";
   if (!form.fee_schedule_id) return "សូមជ្រើសរើសរបៀបបង់ប្រាក់";
   if (!form.date) return "សូមជ្រើសរើសកាលបរិច្ឆេទ";
@@ -312,17 +316,22 @@ async function submit() {
   try {
     await addFee({
       student_id: props.studentRaw.id,
-      class_id: form.class_id,
+      major_id: filters.major_id,
+      generation_id: filters.generation_id,
+      programme_id: filters.programme_id,
+      year: filters.year,
+      term: form.term || undefined,
       major_price_id: form.major_price_id,
       fee_schedule_id: form.fee_schedule_id,
-      scholarship_id: form.scholarship_id || 0, // 0 = no scholarship (backend must handle)
+      scholarship_id: form.scholarship_id || 0, // 0 = no scholarship
       date: form.date,
+      shift_id: form.shift_id
     });
     ElMessage.success("រក្សាទុកបានជោគជ័យ");
     emit("saved");
     emit("update:modelValue", false);
   } catch (e) {
-    ElMessage.error(e,"មានបញ្ហាក្នុងការរក្សាទុក");
+    notify.error(errMsg(e, "មានបញ្ហាក្នុងការរក្សាទុក"));
   } finally {
     saving.value = false;
   }
@@ -343,9 +352,7 @@ async function submit() {
       :loading="loadingUserClass"
       actions-width="90px"
       :columns="[
-        { slot: 'class_name', label: 'ថ្នាក់', minWidth: 150, align: 'center' },
         { prop: 'major_name', label: 'ជំនាញ', minWidth: 120, align: 'center' },
-        { prop: 'shift_name', label: 'វេន', minWidth: 120, align: 'center' },
         {
           slot: 'generation_name',
           label: 'ជំនាន់',
@@ -353,9 +360,7 @@ async function submit() {
           align: 'center',
         },
         { slot: 'year', label: 'ឆ្នាំ', minWidth: 40, align: 'center' },
-        { slot: 'group_name', label: 'ក្រុម', minWidth: 40, align: 'center' },
-        { slot: 'term', label: 'វគ្គ', minWidth: 40, align: 'center' },
-        { slot: 'active', label: 'ស្ថានភាព', minWidth: 120, align: 'center' },
+        { prop: 'term', label: 'វគ្គ', minWidth: 40, align: 'center' },
         {
           prop: 'schoolarship',
           label: 'អាហារូបករណ៍',
@@ -506,16 +511,17 @@ async function submit() {
     <el-form label-position="top">
       <AppFilterBar
         :fields="[
-          { slot: 'major', span: 6 },
-          { slot: 'generation', span: 6 },
-          { slot: 'programme', span: 6 },
-          { slot: 'year', span: 6 },
+          { slot: 'major', span: 5 },
+          { slot: 'generation', span: 5 },
+          { slot: 'programme', span: 5 },
+          { slot: 'year', span: 5 },
+          {slot: 'shift',span: 4}
         ]"
       >
         <template #major>
           <AppSelect
             v-model="filters.major_id"
-            label="ជំនាញ"
+            label="សុំចូលរៀនជំនាញ"
             placeholder="ជំនាញ"
             clearable
             size="small"
@@ -553,45 +559,56 @@ async function submit() {
             :options="yearOptions"
           />
         </template>
+                <template #shift>
+          <AppSelect
+            v-model="form.shift_id"
+            label="វេនសិក្សា"
+            placeholder="វេនសិក្សា"
+            clearable
+            size="small"
+            :options="shifts"
+          />
+        </template>
       </AppFilterBar>
     </el-form>
 
-    <div class="form-grid">
-      <AppSelect
-        v-model="form.class_id"
-        placeholder="ថ្នាក់"
-        size="small"
-        :options="classOptions"
-      />
-      <AppSelect
-        v-model="form.major_price_id"
-        placeholder="តម្លៃមុខជំនាញ"
-        size="small"
-        :options="majorPriceOptions"
-        :disabled="!form.class_id"
-      />
-      <AppSelect
-        v-model="form.fee_schedule_id"
-        placeholder="របៀបបង់ប្រាក់"
-        size="small"
-        :options="feeschedules"
-      />
-      <AppSelect
-        v-model="form.scholarship_id"
-        placeholder="អាហារូបករណ៍ (បើមាន)"
-        clearable
-        size="small"
-        :options="scholarships"
-      />
-      <el-date-picker
-        v-model="form.date"
-        type="date"
-        value-format="YYYY-MM-DD"
-        placeholder="កាលបរិច្ឆេទ"
-        size="small"
-        style="width: 100%"
-      />
-    </div>
+<div class="form-grid">
+  <AppSelect
+    v-model="form.major_price_id"
+    placeholder="តម្លៃមុខជំនាញ"
+    size="small"
+    :options="majorPriceOptions"
+    :disabled="!filtersComplete"
+  />
+  <AppSelect
+    v-model="form.term"
+    placeholder="វគ្គ"
+    clearable
+    size="small"
+    :options="termOptions"
+  />
+  <AppSelect
+    v-model="form.fee_schedule_id"
+    placeholder="របៀបបង់ប្រាក់"
+    size="small"
+    :options="feeschedules"
+  />
+  <AppSelect
+    v-model="form.scholarship_id"
+    placeholder="អាហារូបករណ៍ (បើមាន)"
+    clearable
+    size="small"
+    :options="scholarships"
+  />
+  <el-date-picker
+    v-model="form.date"
+    type="date"
+    value-format="YYYY-MM-DD"
+    placeholder="កាលបរិច្ឆេទ"
+    size="small"
+    style="width: 100%"
+  />
+</div>
 
     <template #footer>
       <AppButton @click="$emit('update:modelValue', false)">បោះបង់</AppButton>
