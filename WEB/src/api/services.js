@@ -223,7 +223,7 @@ export const printInvoice = (id) => api.get(`/print.invoice/${id}`);
 export const deletefeetransaction = (id) =>
   api.delete(`/delete.fee.transaction/${id}`);
 export const deletefee = (id) => api.delete(`/delete.fee/${id}`);
-export const getadmission = (id) => api.get(`/view.admission/${id}`)
+export const getadmission = (params) => api.get(`/view.admission`,{params})
 
 export const getincomecategory = () => api.get("/view.income.category");
 export const addincome = (data) => api.post("/add.income", data);

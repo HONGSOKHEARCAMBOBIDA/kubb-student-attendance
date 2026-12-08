@@ -202,6 +202,10 @@
     <Admission
   v-model="insertuserclassDialog"
   :class-row="insertUserClassRow"
+  :generation="generations"
+  :programme="programmes"
+  :major="majors"
+  :shift="shifts"
   @saved="fetchClasses"
 />
   </div>

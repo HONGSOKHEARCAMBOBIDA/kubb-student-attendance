@@ -46,7 +46,7 @@ type CompanyService interface {
 	GetClassDetail(ctx context.Context, classID int) ([]response.ClassDetail, error)
 	UpdateClassDetail(ctx context.Context, id int, input request.ClassDetail) error
 	InsertUserClass(ctx context.Context, id int, studentIDs []int) error
-	GetAdmission(ctx context.Context, id int) ([]response.Admission, error)
+	GetAdmission(ctx context.Context, filter map[string]string) ([]response.Admission, error)
 }
 
 type companyservice struct {
@@ -869,40 +869,49 @@ func (s *companyservice) InsertUserClass(ctx context.Context, classID int, stude
 	return nil
 }
 
-func (s *companyservice) GetAdmission(
-	ctx context.Context,
-	id int,
-) ([]response.Admission, error) {
-
-	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
-	defer cancel()
-
+func (s *companyservice) GetAdmission(ctx context.Context, filter map[string]string) ([]response.Admission, error) {
 	var data []response.Admission
 
-	err := s.db.WithContext(ctx).
+	tx := s.db.WithContext(ctx).
 		Table("admissions AS a").
-		Select(`
-            a.id AS id,
-            a.student_id AS student_id,
-            u.name_kh AS name_kh,
-            u.name_en AS name_en,
-            u.gender AS gender,
-            u.code AS code,
-            g.name_kh AS generation_name,
-            p.name AS programme_name,
-            f.name AS faculty_name,
-            m.name_kh AS major_name,
-            s.name AS shift_name
-        `).
 		Joins("LEFT JOIN user u ON u.id = a.student_id").
 		Joins("LEFT JOIN generation g ON g.id = a.generation_id").
 		Joins("LEFT JOIN programmes p ON p.id = a.programme_id").
 		Joins("LEFT JOIN faculties f ON f.id = a.faculty_id").
 		Joins("LEFT JOIN major m ON m.id = a.major_id").
-		Joins("LEFT JOIN shift s ON s.id = a.shift_id").
-		// Where("a.student_id = ?", id).
-		Scan(&data).Error
+		Joins("LEFT JOIN shift sh ON sh.id = a.shift_id")
 
+	if v := filter["name"]; v != "" {
+		like := "%" + v + "%"
+		tx = tx.Where("(u.name_kh LIKE ? OR u.name_en LIKE ?)", like, like)
+	}
+	if v := filter["generation_id"]; v != "" {
+		tx = tx.Where("a.generation_id = ?", v)
+	}
+	if v := filter["programme_id"]; v != "" {
+		tx = tx.Where("a.programme_id = ?", v)
+	}
+	if v := filter["major_id"]; v != "" {
+		tx = tx.Where("a.major_id = ?", v)
+	}
+	if v := filter["shift_id"]; v != "" {
+		tx = tx.Where("a.shift_id = ?", v)
+	}
+
+	err := tx.Select(`
+			a.id AS id,
+			a.student_id AS student_id,
+			u.name_kh AS name_kh,
+			u.name_en AS name_en,
+			u.gender AS gender,
+			u.code AS code,
+			g.name_kh AS generation_name,
+			p.name AS programme_name,
+			f.name AS faculty_name,
+			m.name_kh AS major_name,
+			sh.name AS shift_name
+		`).
+		Scan(&data).Error
 	if err != nil {
 		return nil, err
 	}

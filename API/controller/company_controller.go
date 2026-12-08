@@ -454,11 +454,14 @@ func (cr *CompanyController) InsertUserClass(c *gin.Context) {
 }
 
 func (cr *CompanyController) GetAdmission(c *gin.Context) {
-	id, ok := helper.GetParamID(c)
-	if !ok {
-		return
+	filter := map[string]string{
+		"name":          c.Query("name"),
+		"major_id":      c.Query("major_id"),
+		"shift_id":      c.Query("shift_id"),
+		"generation_id": c.Query("generation_id"),
+		"programme_id":  c.Query("programme_id"),
 	}
-	data, err := cr.service.GetAdmission(c, id)
+	data, err := cr.service.GetAdmission(c, filter)
 	if err != nil {
 		share.ResponseError(c, http.StatusNotFound, err.Error())
 		return
