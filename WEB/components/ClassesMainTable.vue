@@ -153,6 +153,7 @@
           @edit-student="(s) => $emit('edit-student', s)"
           @edit-status="(s) => $emit('edit-status', s)"
           @score-student="(s) => $emit('score-student', row, s)"
+          @saved="$emit('saved')"
         />
       </template>
     </AppTable>
@@ -193,6 +194,7 @@ defineEmits([
   "score-student",
   "toggle-exam-final",
   "exam",
+   "saved",
 ]);
 </script>
 

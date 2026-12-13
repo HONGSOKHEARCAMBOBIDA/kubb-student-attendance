@@ -28,6 +28,7 @@ const (
 	AddUserClass    = "add.user.class"
 	UpdateUserClass = "update.user.class"
 	ViewUserClass   = "view.user.class"
+	RemoveUserClass = "remove.userclass"
 
 	// Student Exam
 	AddStudentExam    = "add.student.exam"

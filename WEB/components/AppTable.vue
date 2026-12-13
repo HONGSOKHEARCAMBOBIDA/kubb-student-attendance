@@ -31,6 +31,7 @@ interface Props {
   tableProps?: Record<string, any>;
   selectable?: boolean;
   expandable?: boolean;
+  height?: string | number;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -48,6 +49,7 @@ const props = withDefaults(defineProps<Props>(), {
   tableProps: () => ({}),
   selectable: false,
   expandable: false,
+  height: undefined,
 });
 
 // Events
@@ -147,6 +149,7 @@ watch(
       size="small"
       v-bind="tableProps"
       @selection-change="onSelectionChange"
+      :height="height"
     >
       <el-table-column v-if="selectable" type="selection" width="50" />
 

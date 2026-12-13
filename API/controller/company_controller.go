@@ -468,3 +468,15 @@ func (cr *CompanyController) GetAdmission(c *gin.Context) {
 	}
 	share.RespondDate(c, 200, data)
 }
+
+func (cr *CompanyController) RemoveUserClass(c *gin.Context) {
+	id, ok := helper.GetParamID(c)
+	if !ok {
+		return
+	}
+	if err := cr.service.RemoveUserClass(c, id); err != nil {
+		share.ResponseError(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	share.ResponseSuccess(c, http.StatusOK, "Deleted")
+}

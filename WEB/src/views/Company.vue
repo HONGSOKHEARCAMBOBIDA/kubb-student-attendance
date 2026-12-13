@@ -130,6 +130,7 @@
       @score-student="openScoreDialog"
       @toggle-exam-final="handleToggleExamFinal"
       @exam="openExamPlatform"
+      @saved="fetchClasses"
     />
 
     <ClassFormDialog

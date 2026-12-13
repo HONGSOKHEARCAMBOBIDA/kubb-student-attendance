@@ -47,6 +47,7 @@ type CompanyService interface {
 	UpdateClassDetail(ctx context.Context, id int, input request.ClassDetail) error
 	InsertUserClass(ctx context.Context, id int, studentIDs []int) error
 	GetAdmission(ctx context.Context, filter map[string]string) ([]response.Admission, error)
+	RemoveUserClass(ctx context.Context, id int) error
 }
 
 type companyservice struct {
@@ -917,4 +918,16 @@ func (s *companyservice) GetAdmission(ctx context.Context, filter map[string]str
 	}
 
 	return data, nil
+}
+
+func (s *companyservice) RemoveUserClass(ctx context.Context, id int) error {
+	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
+	defer cancel()
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("id =?", id).Delete(&model.UserClass{}).Error; err != nil {
+			return err
+		}
+		return nil
+	})
+	return err
 }

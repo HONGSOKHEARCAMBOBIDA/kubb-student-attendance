@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"time"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -24,5 +25,12 @@ func ConnectDatabase() {
 		panic("Failed to connect database")
 	}
 
+	sqlDB, err := db.DB()
+	if err != nil {
+		panic("Failed to get sql.DB: " + err.Error())
+	}
+	sqlDB.SetMaxOpenConns(25)
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	DB = db
 }

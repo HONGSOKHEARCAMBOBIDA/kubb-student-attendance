@@ -37,6 +37,7 @@ const (
 	UploadExamDocument       = "upload.exam.document"
 	InsertUserClass          = "insert.user.class/:id"
 	ViewAdmission            = "view.admission"
+	RemoveUserClass          = "remove.userclass/:id"
 	// User
 	AddUser           = "add.user"
 	AddUserMain       = "add.user.main"

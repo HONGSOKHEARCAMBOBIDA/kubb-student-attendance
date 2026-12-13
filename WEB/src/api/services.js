@@ -301,3 +301,4 @@ export const removeMajorExam = (id) => api.delete(`/delete.major.exam/${id}`);
 export const addschoolarship = (data) => api.post("/add.schoolarship", data);
 export const updateschoolarship = (id,data) =>
   api.put(`/update.schoolarhip/${id}`, data);
+export const remveuserclass = (id) => api.delete(`/remove.userclass/${id}`)

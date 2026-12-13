@@ -21,7 +21,8 @@
     :data="filteredStudents"
     :columns="studentcolumn"
     :show-pagination="false"
-    actions-width="575px"
+    actions-width="630px"
+    :height="400"
   >
     <template #gender="{ row }">
       <el-text>{{ row.gender === 1 ? "ប្រុស" : "ស្រី" }}</el-text>
@@ -64,6 +65,13 @@
           :loading="temporaryloading"
           @click="viewTemporary(student)"
         >វិញ្ញាបនបត្របណ្ដោះអាសន្ន</AppButton>
+<AppButton
+  v-if="canEditClass"
+  type="danger"
+  @click="handleDelete(student)"
+>
+  លុប
+</AppButton>
     </template>
   </AppTable>
   <AppDialog
@@ -198,10 +206,10 @@ import { ref, computed } from "vue";
 import AppTable from "./AppTable.vue";
 import AppButton from "./AppButton.vue";
 import AppInput from "./AppInput.vue";
-import { getTranscript, getAcademicConfirmation, getTemporaryCertificate } from "../src/api/services.js";
+import { getTranscript, getAcademicConfirmation, getTemporaryCertificate, remveuserclass} from "../src/api/services.js";
 import AppDialog from "./AppDialog.vue";
 import * as XLSX from "xlsx";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import AcademicConfirmation from "./AcademicConfirmation.vue";
 import TemporaryCertificate from "./TemporaryCertificate.vue";
 import AcademicConfirmationv2 from "./AcademicConfirmationv2.vue";
@@ -220,6 +228,33 @@ const loadingTranscript = ref(false);
 const confirmationDialog = ref(false);
 const confirmation = ref(null);
 const loadingConfirmation = ref(false);
+
+async function confirmDelete(message) {
+  try {
+    await ElMessageBox.confirm(message, "បញ្ជាក់", { type: "warning" });
+    return true;
+  } catch {
+    return false; // the user clicked cancel
+  }
+}
+
+function errorMessage(e, fallback) {
+  return e?.response?.data?.error || fallback;
+}
+
+async function handleDelete(row) {
+  const confirmed = await confirmDelete("តើអ្នកពិតជាចង់លុបសិស្សនេះមែនទេ?");
+  if (!confirmed) return;
+
+  try {
+    console.log(row)
+     await remveuserclass(row.UserClassID);
+    ElMessage.success("លុបការសិស្សចេញពីថ្នាក់ជោគជ័យ");
+     emit("saved");
+  } catch (e) {
+    ElMessage.error(errorMessage(e, "លុបការសិស្សចេញពីថ្នាក់មិនបានទេ"));
+  }
+}
 
 async function viewConfirmation(student) {
   try {
@@ -397,7 +432,7 @@ const props = defineProps({
   canEditClass: { type: Boolean, default: false },
   canAddScore: { type: Boolean, default: false },
 });
-defineEmits(["edit-student", "edit-status", "score-student"]);
+const emit = defineEmits(["edit-student", "edit-status", "score-student", "saved"]);
 
 const search = ref("");
 
