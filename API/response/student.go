@@ -27,6 +27,8 @@ type StudentStudyHistory struct {
 	ExamIn              bool                 `gorm:"type:tinyint;default:null" json:"exam_in"`
 	ExamOut             bool                 `gorm:"type:tinyint;default:null" json:"exam_out"`
 	UserClassRes        []UserClassRes       `json:"user_class_res" gorm:"-"`
+
+	Admission
 }
 
 type UserClassRes struct {

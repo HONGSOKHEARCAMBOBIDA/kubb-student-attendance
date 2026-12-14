@@ -4,7 +4,8 @@ import (
 	"mysql/config"
 	"mysql/constant/permission"
 	"mysql/constant/route"
-	"mysql/constant/share"
+
+	// "mysql/constant/share"
 	"mysql/controller"
 	"mysql/middleware"
 	"mysql/repository"
@@ -44,12 +45,12 @@ func SetupRoutes(r *gin.Engine) {
 	schoolarshipcontroller := controller.NewSchoolarshipController()
 	r.Static("/clientimage", "./public/clientimage")
 	r.Static("/uploads", "./uploads")
-	r.GET("/health", func(ctx *gin.Context) {
-		if db, err := config.DB.DB(); err != nil || db.Ping() != nil {
-			share.ResponseError(ctx, 500, "Down")
-		}
-		share.ResponseSuccess(ctx, 200, "UP")
-	})
+	// r.GET("/health", func(ctx *gin.Context) {
+	// 	if db, err := config.DB.DB(); err != nil || db.Ping() != nil {
+	// 		share.ResponseError(ctx, 500, "Down")
+	// 	}
+	// 	share.ResponseSuccess(ctx, 200, "UP")
+	// })
 	public := r.Group("/")
 	public.Use(middleware.APIKeyAuth())
 	{

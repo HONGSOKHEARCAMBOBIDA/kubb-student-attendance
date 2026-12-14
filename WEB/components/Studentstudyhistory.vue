@@ -11,12 +11,7 @@
 
       <template v-else-if="data">
         <!-- Student profile -->
-        <el-descriptions
-          title="ព័ត៌មាននិស្សិត"
-          :column="3"
-          border
-          size="small"
-        >
+        <el-descriptions title="ព័ត៌មាននិស្សិត" :column="3" border size="small">
           <el-descriptions-item label="ឈ្មោះខ្មែរ">
             {{ dash(data.name_kh) }}
           </el-descriptions-item>
@@ -76,6 +71,25 @@
             {{ dash(data.province) }}
           </el-descriptions-item>
         </el-descriptions>
+        <el-descriptions
+          title="ព័ត៌មានចុះឈ្មោះសិក្សា"
+          :column="2"
+          border
+          size="small"
+        >
+          <el-descriptions-item label="កម្រិត">
+            {{ dash(data.programme_name) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="មហាវិទ្យាល័យ">
+            {{ dash(data.faculty_name) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="ជំនាន់">
+            {{ dash(data.generation_name) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="ជំនាញ">
+            {{ dash(data.major_name) }}
+          </el-descriptions-item>
+        </el-descriptions>
 
         <!-- Class history -->
         <div class="section-head">
@@ -90,7 +104,7 @@
           description="មិនទាន់មានប្រវត្តិថ្នាក់សិក្សា"
         />
 
-        <el-collapse  v-else v-model="openedClasses">
+        <el-collapse v-else v-model="openedClasses">
           <el-collapse-item
             v-for="c in classes"
             :key="c.user_class_id"
@@ -136,25 +150,19 @@
               </el-descriptions-item>
             </el-descriptions>
             <AppTable
-            :data="c.subject_res || []"
-            :show-pagination="false"
-            show-index
-            :columns="subjectColumns"
+              :data="c.subject_res || []"
+              :show-pagination="false"
+              show-index
+              :columns="subjectColumns"
             >
-
             </AppTable>
-            
           </el-collapse-item>
         </el-collapse>
       </template>
     </div>
 
     <template #footer>
-      <AppButton
-        @click="visible = false"
-        :block="false"
-        type="warning"
-      >
+      <AppButton @click="visible = false" :block="false" type="warning">
         បិទ
       </AppButton>
     </template>
@@ -184,11 +192,11 @@ const subjectColumns = [
   { prop: "subject_code", label: "កូដ" },
   { prop: "subject_name_kh", label: "មុខវិជ្ជា (ខ្មែរ)" },
   { prop: "subject_name_en", label: "មុខវិជ្ជា (ឡាតាំង)" },
-   { prop: "credit_hour", label: "ក្រេឌីត" },
+  { prop: "credit_hour", label: "ក្រេឌីត" },
 ];
 
 const STATUS_MAP = {
-  STUDY: { label: "កំពុងសិក្សា", type: "success" },
+  STUDY: { label: "សិក្សាធម្មតា", type: "success" },
   SUSPEND: { label: "ព្យួរការសិក្សា", type: "warning" },
   TRANSFER: { label: "ផ្ទេរ", type: "info" },
   DROPPED: { label: "បោះបង់ការសិក្សា", type: "danger" },
@@ -293,5 +301,4 @@ watch(
   flex-wrap: wrap;
   gap: 5px;
 }
-
 </style>

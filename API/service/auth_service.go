@@ -1353,6 +1353,11 @@ func (s *authservice) GetStudentStudyHistory(ctx context.Context, id int) (respo
 		Joins("LEFT JOIN communes c ON c.id = v.commune_id").
 		Joins("LEFT JOIN districts d ON d.id = c.district_id").
 		Joins("LEFT JOIN provinces p ON p.id = d.province_id").
+		Joins("LEFT JOIN admissions ad ON ad.student_id = u.id").
+		Joins("LEFT JOIN faculties f ON f.id = ad.faculty_id").
+		Joins("LEFT JOIN generation g ON g.id = ad.generation_id").
+		Joins("LEFT JOIN major m ON m.id = ad.major_id").
+		Joins("LEFT JOIN programmes pr ON pr.id = ad.programme_id").
 		Where("u.id = ?", id).
 		Select(`
 			u.id AS id,
@@ -1373,7 +1378,11 @@ func (s *authservice) GetStudentStudyHistory(ctx context.Context, id int) (respo
 			sp.academic_stream AS academic_stream,
 			sp.telegram_username AS telegram_username,
 			sp.exam_in AS exam_in,
-			sp.exam_out AS exam_out
+			sp.exam_out AS exam_out,
+			g.name_kh AS generation_name,
+			pr.name AS programme_name,
+			f.name AS faculty_name,
+			m.name_kh AS major_name
 		`).Scan(&data)
 	if res.Error != nil {
 		return response.StudentStudyHistory{}, res.Error
