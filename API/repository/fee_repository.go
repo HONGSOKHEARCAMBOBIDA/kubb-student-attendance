@@ -172,6 +172,7 @@ func (r *feerepository) AddFee(ctx context.Context, input request.FeeRequestCrea
 				Date:         input.Date,
 				Description:  "សិស្សចុះឈ្មោះចូលរៀន",
 				Active:       true,
+				Year:         input.Year,
 			}).FirstOrCreate(&admission).Error
 		if err != nil {
 			return err

@@ -13,6 +13,7 @@ type Admission struct {
 	Date         string `json:"date" gorm:"column:date"`
 	Description  string `json:"description" gorm:"column:description"`
 	Active       bool   `json:"active" gorm:"column:active"`
+	Year         int    `json:"year" gorm:"column:year"`
 }
 
 func (AcademicStream) TableName() string {

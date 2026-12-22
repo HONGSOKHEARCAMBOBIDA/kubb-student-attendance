@@ -73,7 +73,7 @@
         </el-descriptions>
         <el-descriptions
           title="ព័ត៌មានចុះឈ្មោះសិក្សា"
-          :column="2"
+          :column="3"
           border
           size="small"
         >
@@ -88,6 +88,9 @@
           </el-descriptions-item>
           <el-descriptions-item label="ជំនាញ">
             {{ dash(data.major_name) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="ឆ្នាំ">
+            {{ dash(data.year) }}
           </el-descriptions-item>
         </el-descriptions>
 

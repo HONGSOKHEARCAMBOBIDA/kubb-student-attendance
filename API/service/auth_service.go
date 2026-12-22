@@ -30,7 +30,7 @@ import (
 type AuthService interface {
 	Login(input request.AuthRequest, c *gin.Context) (*response.AuthResponse, error)
 	RefreshToken(refreshToken string, c *gin.Context) (*response.AuthResponse, error)
-	Register(ctx context.Context, input request.RegisterRequest, c *gin.Context, userID int) error
+	Register(ctx context.Context, input request.RegisterRequest, c *gin.Context) error
 	RegisterMain(ctx context.Context, input request.UserInput) error
 	ToggleUserStatus(ctx context.Context, id int, userID int) error
 	UpdateUser(ctx context.Context, input request.UserRequestUpdate, id int) error
@@ -302,7 +302,7 @@ func (s *authservice) RefreshToken(refreshToken string, c *gin.Context) (*respon
 	}, nil
 }
 
-func (s *authservice) Register(ctx context.Context, input request.RegisterRequest, c *gin.Context, userID int) error {
+func (s *authservice) Register(ctx context.Context, input request.RegisterRequest, c *gin.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
 	defer cancel()
 	password := utils.HasPassword("kubb")
@@ -326,6 +326,10 @@ func (s *authservice) Register(ctx context.Context, input request.RegisterReques
 			}
 
 			newUserClass := make([]model.UserClass, 0, len(newdata))
+			var class model.Class
+			if err := tx.First(&class, input.ClassID).Error; err != nil {
+				return err
+			}
 			for _, u := range newdata {
 				newUserClass = append(newUserClass, model.UserClass{
 					UserID:          int64(u.ID),
@@ -338,6 +342,7 @@ func (s *authservice) Register(ctx context.Context, input request.RegisterReques
 			if err := tx.Create(&newUserClass).Error; err != nil {
 				return apperror.New(apperror.CodeInternal, "failed to create user_class", nil)
 			}
+
 		}
 		return nil
 	})
@@ -1382,7 +1387,8 @@ func (s *authservice) GetStudentStudyHistory(ctx context.Context, id int) (respo
 			g.name_kh AS generation_name,
 			pr.name AS programme_name,
 			f.name AS faculty_name,
-			m.name_kh AS major_name
+			m.name_kh AS major_name,
+			ad.year AS year
 		`).Scan(&data)
 	if res.Error != nil {
 		return response.StudentStudyHistory{}, res.Error

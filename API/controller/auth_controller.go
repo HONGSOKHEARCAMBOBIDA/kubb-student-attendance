@@ -64,17 +64,17 @@ func (cr *AuthController) Refresh(c *gin.Context) {
 }
 
 func (cr *AuthController) Register(c *gin.Context) {
-	userID, ok := helper.GetUserID(c)
-	if !ok {
-		share.ResponseError(c, http.StatusUnauthorized, "please login")
-		return
-	}
+	// userID, ok := helper.GetUserID(c)
+	// if !ok {
+	// 	share.ResponseError(c, http.StatusUnauthorized, "please login")
+	// 	return
+	// }
 	var input request.RegisterRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
 		share.ResponseError(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := cr.service.Register(c, input, c, userID); err != nil {
+	if err := cr.service.Register(c, input, c); err != nil {
 		share.ResponseError(c, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -210,8 +210,7 @@ func (ctrl *AuthController) RegisterFromExcel(c *gin.Context) {
 		return
 	}
 
-	userID, _ := strconv.Atoi(strconv.Itoa(c.GetInt("user_id"))) // adjust to however you extract the authed user id elsewhere
-	if err := ctrl.service.Register(c.Request.Context(), input, c, userID); err != nil {
+	if err := ctrl.service.Register(c.Request.Context(), input, c); err != nil {
 		if ae, ok := err.(*apperror.AppError); ok {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": ae.Message})
 			return

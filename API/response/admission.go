@@ -14,4 +14,5 @@ type Admission struct {
 	FacultyName    string `json:"faculty_name" gorm:"column:faculty_name"`
 	MajorName      string `json:"major_name" gorm:"column:major_name"`
 	ShiftName      string `json:"shift_name" gorm:"column:shift_name"`
+	Year           int    `json:"year" gorm:"column:year"`
 }
