@@ -37,3 +37,16 @@ func FormatTime(timeStr string) string {
 
 	return t.Format("15:04:05")
 }
+
+func Now() time.Time {
+	loc, _ := time.LoadLocation("Asia/Phnom_Penh")
+	return time.Now().In(loc)
+}
+
+func Today() string {
+	return Now().Format("2006-01-02")
+}
+
+func DateTime() string {
+	return Now().Format("2006-01-02 15:04:05")
+}

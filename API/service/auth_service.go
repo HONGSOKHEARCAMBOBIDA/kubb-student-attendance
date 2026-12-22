@@ -327,7 +327,11 @@ func (s *authservice) Register(ctx context.Context, input request.RegisterReques
 
 			newUserClass := make([]model.UserClass, 0, len(newdata))
 			var class model.Class
-			if err := tx.First(&class, input.ClassID).Error; err != nil {
+			if err := tx.Preload("Major").First(&class, input.ClassID).Error; err != nil {
+				return err
+			}
+			var faculty model.Faculty
+			if err := tx.First(&faculty, class.Major.FacultyID).Error; err != nil {
 				return err
 			}
 			for _, u := range newdata {
@@ -342,7 +346,24 @@ func (s *authservice) Register(ctx context.Context, input request.RegisterReques
 			if err := tx.Create(&newUserClass).Error; err != nil {
 				return apperror.New(apperror.CodeInternal, "failed to create user_class", nil)
 			}
-
+			newadmission := make([]model.Admission, 0, len(newdata))
+			for _, a := range newdata {
+				newadmission = append(newadmission, model.Admission{
+					StudentID:    a.ID,
+					GenerationID: int(*class.GenerationID),
+					ProgrammeID:  int(*class.ProgrammeID),
+					FacultyID:    int(faculty.ID),
+					MajorID:      int(*class.MajorID),
+					ShiftID:      int(*class.ShiftID),
+					Date:         helper.Today(),
+					Description:  "ចូលរៀន",
+					Active:       true,
+					Year:         class.Year,
+				})
+			}
+			if err := tx.Create(&newadmission).Error; err != nil {
+				return apperror.New(apperror.CodeInternal, "failed to create user_class", nil)
+			}
 		}
 		return nil
 	})

@@ -31,6 +31,7 @@ type Class struct {
 	ProgrammeID  *int64 `gorm:"column:programme_id" json:"programme_id"`
 	ControlledBy int    `gorm:"column:controlled_by" json:"controlled_by"`
 	ExamFinal    bool   `gorm:"column:exam_final" json:"exam_final"`
+	Major        Major
 }
 
 func (Class) TableName() string {

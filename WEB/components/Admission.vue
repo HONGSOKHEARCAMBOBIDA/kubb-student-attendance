@@ -29,7 +29,15 @@ const filters = reactive({
   programme_id: "",
   major_id: "",
   shift_id: "",
+  year: "",
 });
+
+const years = [
+  { label: "ឆ្នាំទី 1", value: 1 },
+  { label: "ឆ្នាំទី 2", value: 2 },
+  { label: "ឆ្នាំទី 3", value: 3 },
+  { label: "ឆ្នាំទី 4", value: 4 },
+];
 
 function resetFilters() {
   filters.name = "";
@@ -37,6 +45,7 @@ function resetFilters() {
   filters.programme_id = "";
   filters.major_id = "";
   filters.shift_id = "";
+  filters.year = "";
 }
 
 async function fetchAdmissions() {
@@ -48,6 +57,7 @@ async function fetchAdmissions() {
       programme_id: filters.programme_id || undefined,
       major_id: filters.major_id || undefined,
       shift_id: filters.shift_id || undefined,
+      year: filters.year || undefined,
     });
     admissions.value = res.data.data || [];
   } catch (e) {
@@ -76,6 +86,7 @@ watch(
     () => filters.programme_id,
     () => filters.major_id,
     () => filters.shift_id,
+    () => filters.year,
   ],
   () => {
     if (props.modelValue) fetchAdmissions();
@@ -88,7 +99,7 @@ watch(
     if (open) {
       selected.value = [];
       resetFilters(); // the watchers above may fire a fetch too
-      fetchAdmissions();
+      //fetchAdmissions();
     }
   },
 );
@@ -122,7 +133,7 @@ async function submit() {
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"
     :title="`បន្ថែមសិស្សចូលថ្នាក់ ${classRow?.name || ''}`"
-    width="80%"
+    width="90%"
     destroy-on-close
   >
     <AppTable
@@ -138,6 +149,7 @@ async function submit() {
         { prop: 'major_name', label: 'ជំនាញ' },
         { prop: 'shift_name', label: 'វេន' },
         { prop: 'programme_name', label: 'កម្រិត' },
+        { prop: 'year', label: 'ឆ្នាំ' },
       ]"
       @selection-change="onSelectionChange"
     >
@@ -188,6 +200,13 @@ async function submit() {
             clearable
             size="large"
           />
+          <AppSelect
+          v-model="filters.year"
+          :options="years"
+          placeholder="ឆ្នាំសិក្សា"
+          size="large"
+          clearable
+        />
         </div>
       </template>
     </AppTable>

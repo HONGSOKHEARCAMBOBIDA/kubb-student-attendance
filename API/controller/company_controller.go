@@ -460,6 +460,7 @@ func (cr *CompanyController) GetAdmission(c *gin.Context) {
 		"shift_id":      c.Query("shift_id"),
 		"generation_id": c.Query("generation_id"),
 		"programme_id":  c.Query("programme_id"),
+		"year":          c.Query("year"),
 	}
 	data, err := cr.service.GetAdmission(c, filter)
 	if err != nil {

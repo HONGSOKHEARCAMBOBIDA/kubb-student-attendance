@@ -898,6 +898,9 @@ func (s *companyservice) GetAdmission(ctx context.Context, filter map[string]str
 	if v := filter["shift_id"]; v != "" {
 		tx = tx.Where("a.shift_id = ?", v)
 	}
+	if v := filter["year"]; v != "" {
+		tx = tx.Where("a.year = ?", v)
+	}
 
 	err := tx.Select(`
 			a.id AS id,
@@ -910,7 +913,8 @@ func (s *companyservice) GetAdmission(ctx context.Context, filter map[string]str
 			p.name AS programme_name,
 			f.name AS faculty_name,
 			m.name_kh AS major_name,
-			sh.name AS shift_name
+			sh.name AS shift_name,
+			a.year AS year
 		`).
 		Scan(&data).Error
 	if err != nil {
