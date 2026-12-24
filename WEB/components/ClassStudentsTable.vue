@@ -449,12 +449,12 @@ const filteredStudents = computed(() => {
 });
 
 const studentcolumn = [
-  { prop: "code", label: "អត្តលេខ", width: 150 },
-  { prop: "name_kh", label: "ឈ្មោះខ្មែរ", minwidth: 100 },
-  { prop: "name_en", label: "ឈ្មោះអង់គ្លេស", minwidth: 100 },
+  { prop: "code", label: "អត្តលេខ", width: 150,align:'center' },
+  { prop: "name_kh", label: "ឈ្មោះខ្មែរ", minwidth: 100,align:'left' },
+  { prop: "name_en", label: "ឈ្មោះអង់គ្លេស", minwidth: 100,align:'left' },
   { slot: "gender", label: "ភេទ", width: 50},
-  
-  { slot: "status", label: "ស្ថានភាព", width: 220},
+  { prop: "student_category", label: "ប្រភេទ", width: 100,align:'center'},
+  { slot: "status", label: "ស្ថានភាព", width: 220,align:'center'},
   { prop: "exam_in_date", label: "ប្រឡងចូល", width: 100,align:'center'  },
   { prop: "exam_out_date", label: "ប្រឡងចេញ", width: 100,align:'center'  },
   {prop: "note",label:"សម្គាល់",minwidth: 100,align:'center'}

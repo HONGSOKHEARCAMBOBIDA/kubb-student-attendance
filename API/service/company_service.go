@@ -336,6 +336,8 @@ func (s *companyservice) GetClass(id int, ctx context.Context, pf request.Pagina
 	var students []response.StudentWithClass
 	if err := s.db.WithContext(ctx).Table("user u").
 		Joins("INNER JOIN user_class uc ON uc.user_id = u.id").
+		Joins("LEFT JOIN student_profile sp ON sp.user_id = u.id").
+		Joins("LEFT JOIN student_category sc ON sc.id = sp.student_category_id").
 		Where("uc.class_id IN ?", classIDs).
 		Select(`
 		u.id AS id,
@@ -351,7 +353,8 @@ func (s *companyservice) GetClass(id int, ctx context.Context, pf request.Pagina
 		uc.exam_in_date AS exam_in_date,
 		uc.exam_out_date,
 		uc.status_changed_at,
-		uc.note AS note
+		uc.note AS note,
+		sc.name AS student_category
 	`).Scan(&students).Error; err != nil {
 		return nil, nil, err
 	}

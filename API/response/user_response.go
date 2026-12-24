@@ -19,6 +19,7 @@ type UserResponse struct {
 	ExamOutDate        string `gorm:"type:tinyint;default:null" json:"exam_out_date"`
 	StatusChangedAt    string `json:"status_changed_at" gorm:"column:status_changed_at"`
 	Note               string `json:"note" gorm:"column:note"`
+	StudentCateogry    string `json:"student_category" gorm:"column:student_category"`
 }
 
 type UserCount struct {
