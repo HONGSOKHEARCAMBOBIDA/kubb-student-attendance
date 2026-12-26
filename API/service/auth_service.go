@@ -21,6 +21,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -113,10 +114,16 @@ func (s *authservice) RegisterMain(ctx context.Context, input request.UserInput)
 }
 
 func (s *authservice) Login(input request.AuthRequest, c *gin.Context) (*response.AuthResponse, error) {
+	ctx := c.Request.Context()
 	key := "login_attempt:" + input.Code
-	attempts, _ := utils.Redis.Get(utils.Ctx, key).Int()
-	if attempts >= 10 {
-		return nil, errors.New("អ្នកព្យាយាមចូលច្រើនពេក សូមព្យាយាមម្តងទៀតក្រោយ 10 នាទី")
+	attempts, err := utils.Redis.Get(ctx, key).Int64()
+	if err != nil && err != redis.Nil {
+		return nil, fmt.Errorf("redis error: %w", err)
+	}
+	if attempts >= 20 {
+		return nil, errors.New(
+			"អ្នកព្យាយាមចូលច្រើនពេក សូមព្យាយាមម្តងទៀតក្រោយ 10 នាទី",
+		)
 	}
 	var user model.User
 	if err := s.db.Select("id,password, role_id, name_kh,code").
@@ -151,11 +158,25 @@ func (s *authservice) Login(input request.AuthRequest, c *gin.Context) (*respons
 		[]byte(user.Password),
 		[]byte(input.Password),
 	); err != nil {
-		utils.Redis.Incr(utils.Ctx, key)
-		utils.Redis.Expire(utils.Ctx, key, 10*time.Minute)
+
+		_, err := utils.IncrementLoginAttempts(
+			ctx,
+			key,
+			10*time.Minute,
+		)
+
+		if err != nil {
+			return nil, fmt.Errorf(
+				"failed to increment login attempts: %w",
+				err,
+			)
+		}
+
 		return nil, errors.New("ព័ត៌មានមិនត្រឹមត្រូវ")
 	}
-	utils.Redis.Del(utils.Ctx, key)
+	if err := utils.Redis.Del(ctx, key).Err(); err != nil {
+		return nil, fmt.Errorf("failed to reset login attempts: %w", err)
+	}
 
 	accessExpiry := time.Now().Add(time.Duration(accesstoken) * time.Hour)
 	claims := jwt.MapClaims{
@@ -1240,13 +1261,17 @@ func (s *authservice) UpdateTeacherRate(
 		}
 
 		classScheduleUpdates := map[string]interface{}{
-			"subject_id":    input.SubjectID,
-			"day_of_week":   input.DayOfWeek,
-			"schedule_date": input.ScheduleDate,
-			"total_session": input.TotalSession,
-			"total_student": input.TotalStudent,
-			"room":          input.Room,
-			"is_mission":    input.IsMission,
+			"subject_id":     input.SubjectID,
+			"day_of_week":    input.DayOfWeek,
+			"schedule_date":  input.ScheduleDate,
+			"start_time":     input.StartTime,
+			"end_time":       input.EndTime,
+			"total_session":  input.TotalSession,
+			"duration_type":  input.DurationType,
+			"duration_value": input.DurationValue,
+			"total_student":  input.TotalStudent,
+			"room":           input.Room,
+			"is_mission":     input.IsMission,
 		}
 
 		scheduleResult := tx.Model(&model.ClassSchedule{}).

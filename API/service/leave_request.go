@@ -23,10 +23,11 @@ type LeaveRequestService interface {
 	DeleteLeaveRequest(ctx context.Context, id int) error
 	GetLeaveRequest(ctx context.Context, id int, pf request.Pagination, filter map[string]string) ([]response.LeaveRequestResponse, *model.PaginationMetadata, error)
 	VerifyLeaveRequest(ctx context.Context, id int, verifyBy int) error
-	GetNotPermissionLeave(ctx context.Context, pf request.Pagination, filter map[string]string) ([]response.NotPermissionLeave, *model.PaginationMetadata, error)
+	GetNotPermissionLeave(ctx context.Context, pf request.Pagination, filter map[string]string, subjectID int) ([]response.NotPermissionLeave, *model.PaginationMetadata, error)
 	AddNotPermission(ctx context.Context, input request.NotPermissionLeaveRequest) error
 	CountLeave(ctx context.Context, id int) (int, error)
 	RollBackLeaveRequest(ctx context.Context, id int) error
+	GetStudentForInsertAttendance(ctx context.Context, pf request.Pagination, filter map[string]string) ([]response.NotPermissionLeave, *model.PaginationMetadata, error)
 }
 
 type leaveRequestService struct {
@@ -105,7 +106,8 @@ func (s *leaveRequestService) GetLeaveRequest(ctx context.Context, id int, pf re
 			Joins("LEFT JOIN user u ON u.id = l.user_id").
 			Joins("LEFT JOIN class c ON c.id = l.class_id").
 			Joins("LEFT JOIN leave_deduct_type ld ON ld.id = l.deduct_type_id").
-			Joins("LEFT JOIN user ua ON ua.id = l.approve_by")
+			Joins("LEFT JOIN user ua ON ua.id = l.approve_by").
+			Joins("LEFT JOIN subject s ON s.id = l.subject_id")
 	}
 
 	applyFilters := func(tx *gorm.DB) *gorm.DB {
@@ -191,7 +193,9 @@ func (s *leaveRequestService) GetLeaveRequest(ctx context.Context, id int, pf re
 		l.status AS status,
 		ua.id AS approve_by,
 		ua.name_kh AS approve_by_name,
-		l.approved_at AS approved_at
+		l.approved_at AS approved_at,
+		s.id AS subject_id,
+		s.name_kh AS subject_name
 	`)
 
 	query = applyAccessFilterLeaveRequest(query, s.db, user.Role, user)
@@ -223,8 +227,9 @@ func (s *leaveRequestService) CreateLeaveRequest(ctx context.Context, id int, in
 	if err := s.db.WithContext(ctx).
 		Preload("Subject").
 		Where(
-			"class_id  = ? AND is_active = ? AND schedule_date = ?",
+			"class_id  = ? AND subject_id = ? AND is_active = ? AND schedule_date = ?",
 			input.ClassID,
+			input.SubjectID,
 			true,
 			helper.CurrentDate(),
 		).
@@ -308,9 +313,11 @@ func (s *leaveRequestService) AddNotPermission(ctx context.Context, input reques
 			if err := tx.WithContext(ctx).
 				Preload("Subject").
 				Where(
-					"class_id = ? AND is_active = ?",
+					"class_id = ? AND is_active = ? AND subject_id =? AND schedule_date =?",
 					n.ClassID,
 					true,
+					n.SubjectID,
+					n.ScheduleDate,
 				).
 				First(&classSchedule).Error; err != nil {
 				if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -322,7 +329,7 @@ func (s *leaveRequestService) AddNotPermission(ctx context.Context, input reques
 			// guard against duplicate processing for the same user/date
 			var count int64
 			if err := tx.Model(&model.Attendance{}).
-				Where("user_id = ? AND class_id = ? AND check_date = ?", n.UserID, n.ClassID, classSchedule.ScheduleDate).
+				Where("user_id = ? AND class_id = ? AND check_date = ? AND subject_id =?", n.UserID, n.ClassID, classSchedule.ScheduleDate, classSchedule.SubjectID).
 				Count(&count).Error; err != nil {
 				return apperror.New(apperror.CodeInternal, "failed to check existing attendance", nil)
 			}
@@ -348,7 +355,7 @@ func (s *leaveRequestService) AddNotPermission(ctx context.Context, input reques
 				txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 					var attendance model.Attendance
 					err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-						Where("user_id = ? AND check_date = ?", n.UserID, classSchedule.ScheduleDate).First(&attendance).Error
+						Where("user_id = ? AND check_date = ? AND subject_id =?", n.UserID, classSchedule.ScheduleDate, classSchedule.SubjectID).First(&attendance).Error
 					if err != nil {
 
 					}
@@ -461,7 +468,7 @@ func (s *leaveRequestService) VerifyLeaveRequest(ctx context.Context, id int, ve
 		return err
 	}
 
-	sessions, err := buildSessionForLeave(shift, leaveSession)
+	sessions, err := buildSessionForLeave(shift, leaveSession, leaveforupdte.ClassSchedule.TotalSession)
 	if err != nil {
 		return err
 	}
@@ -494,7 +501,7 @@ func (s *leaveRequestService) VerifyLeaveRequest(ctx context.Context, id int, ve
 
 			var attendance model.Attendance
 			err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Where("user_id = ? AND check_date = ?", leaveforupdte.UserID, checkDate).
+				Where("user_id = ? AND check_date = ? AND subject_id = ?", leaveforupdte.UserID, checkDate, leaveforupdte.SubjectID).
 				First(&attendance).Error
 
 			switch {
@@ -570,30 +577,30 @@ func leaveSessionFromCode(code string) (helper.LeaveSession, error) {
 	}
 }
 
-func buildSessionForLeave(shift model.Shift, leave helper.LeaveSession) ([]sessionConfig, error) {
+func buildSessionForLeave(shift model.Shift, leave helper.LeaveSession, totalSession int) ([]sessionConfig, error) {
+	all := []sessionConfig{
+		{scheduledTime: shift.Session1, recordType: model.AttendanceSession1},
+		{scheduledTime: shift.Session2, recordType: model.AttendanceSession2},
+		{scheduledTime: shift.Session3, recordType: model.AttendanceSession3},
+		{scheduledTime: shift.Session4, recordType: model.AttendanceSession4},
+		{scheduledTime: shift.Session5, recordType: model.AttendanceSession5},
+	}
+	var from, to int
 	switch leave {
 	case helper.LeaveFull:
-		return []sessionConfig{
-			{scheduledTime: shift.Session1, recordType: model.AttendanceSession1},
-			{scheduledTime: shift.Session2, recordType: model.AttendanceSession2},
-			{scheduledTime: shift.Session3, recordType: model.AttendanceSession3},
-			{scheduledTime: shift.Session4, recordType: model.AttendanceSession4},
-			{scheduledTime: shift.Session5, recordType: model.AttendanceSession5},
-		}, nil
+		from, to = 0, 5
 	case helper.LeaveMorning:
-		return []sessionConfig{
-			{scheduledTime: shift.Session1, recordType: model.AttendanceSession1},
-			{scheduledTime: shift.Session2, recordType: model.AttendanceSession2},
-			{scheduledTime: shift.Session3, recordType: model.AttendanceSession3},
-		}, nil
+		from, to = 0, 3
 	case helper.LeaveEvening:
-		return []sessionConfig{
-			{scheduledTime: shift.Session4, recordType: model.AttendanceSession4},
-			{scheduledTime: shift.Session5, recordType: model.AttendanceSession5},
-		}, nil
+		from, to = 3, 5
 	default:
 		return nil, errors.New("no approved leave sessions to record")
 	}
+	to = min(to, totalSession)
+	if from >= to {
+		return nil, fmt.Errorf("leave does not cover any session (total_session=%d)", totalSession)
+	}
+	return all[from:to], nil
 }
 
 func (s *leaveRequestService) UpdateLeaveRequest(ctx context.Context, id int, userID int, input request.LeaveRequestUpdate) error {
@@ -615,6 +622,7 @@ func (s *leaveRequestService) UpdateLeaveRequest(ctx context.Context, id int, us
 		data.DeductTypeID = input.DeductTypeID
 		data.Reason = input.Reason
 		data.ApprovedAt = nil
+		data.SubjectID = input.SubjectID
 		if err := tx.Save(&data).Error; err != nil {
 			return apperror.New(apperror.CodeInternal, "failed to update product", nil)
 		}
@@ -641,7 +649,154 @@ func (s *leaveRequestService) DeleteLeaveRequest(ctx context.Context, id int) er
 	})
 }
 
-func (s *leaveRequestService) GetNotPermissionLeave(ctx context.Context, pf request.Pagination, filter map[string]string) ([]response.NotPermissionLeave, *model.PaginationMetadata, error) {
+func (s *leaveRequestService) GetNotPermissionLeave(ctx context.Context, pf request.Pagination, filter map[string]string, subjectID int) ([]response.NotPermissionLeave, *model.PaginationMetadata, error) {
+	var data []response.NotPermissionLeave
+	helper.NormalizePagination(&pf)
+	var total int64
+	checkDate := filter["check_date"]
+	if checkDate == "" {
+		checkDate = time.Now().Format("2006-01-02")
+	}
+
+	base := func() *gorm.DB {
+		return s.db.WithContext(ctx).
+			Table("user_class uc").
+			Joins("INNER JOIN `user` u ON u.id = uc.user_id").
+			Joins("INNER JOIN `class` c ON c.id = uc.class_id AND c.is_active = 1").
+			Joins("LEFT JOIN major m ON m.id = c.major_id").
+			Joins("LEFT JOIN shift sh ON sh.id = c.shift_id").
+			Joins("LEFT JOIN generation g ON g.id = c.generation_id").
+			Joins("LEFT JOIN programmes p ON p.id = c.programme_id").
+			Joins("LEFT JOIN attendance a ON a.user_id = uc.user_id AND a.class_id = uc.class_id AND a.check_date = ? AND a.subject_id =?", checkDate, subjectID).
+			Joins("LEFT JOIN (SELECT attendance_id, COUNT(*) AS cnt FROM attendance_record GROUP BY attendance_id) ad ON ad.attendance_id = a.id").
+			Joins("LEFT JOIN class_schedule cs ON cs.class_id = uc.class_id AND cs.schedule_date = ? AND cs.subject_id =?", checkDate, subjectID).
+			Joins("LEFT JOIN subject sb ON sb.id = cs.subject_id").
+			Where("uc.is_active = ?", 1).
+			Where("uc.status =?", model.UserClassStatusSTUDY).
+			Where("COALESCE(ad.cnt, 0) < cs.total_session")
+	}
+
+	applyFilters := func(tx *gorm.DB) *gorm.DB {
+		if v, ok := filter["name"]; ok && v != "" {
+			tx = tx.Where("(u.name_kh LIKE ? OR u.name_en LIKE ?)", "%"+v+"%", "%"+v+"%")
+		}
+		if v, ok := filter["class_id"]; ok && v != "" {
+			tx = tx.Where("uc.class_id = ?", v)
+		}
+		if v, ok := filter["major_id"]; ok && v != "" {
+			tx = tx.Where("c.major_id = ?", v)
+		}
+		if v, ok := filter["shift_id"]; ok && v != "" {
+			tx = tx.Where("c.shift_id = ?", v)
+		}
+		if v, ok := filter["generation_id"]; ok && v != "" {
+			tx = tx.Where("c.generation_id = ?", v)
+		}
+		if v, ok := filter["programme_id"]; ok && v != "" {
+			tx = tx.Where("c.programme_id = ?", v)
+		}
+		if v, ok := filter["year"]; ok && v != "" {
+			tx = tx.Where("c.year = ?", v)
+		}
+		if v, ok := filter["semester"]; ok && v != "" {
+			tx = tx.Where("c.semester = ?", v)
+		}
+		if v, ok := filter["subject_id"]; ok && v != "" {
+			tx = tx.Where("cs.subject_id = ?", v)
+		}
+		// NOTE: no "check_date" branch here anymore — it's already baked into base()'s joins above.
+		return tx
+	}
+
+	if err := applyFilters(base()).Count(&total).Error; err != nil {
+		return nil, nil, fmt.Errorf("count not-permission-leave: %w", err)
+	}
+
+	if total == 0 {
+		return []response.NotPermissionLeave{}, helper.BuildPaginationMeta(pf, total), nil
+	}
+
+	offset := (pf.Page - 1) * pf.PageSize
+	query := applyFilters(base()).
+		Select(`
+			u.id            AS user_id,
+			u.gender        AS user_gender,
+			u.name_kh       AS user_name_kh,
+			u.name_en       AS user_name_en,
+			u.code          AS user_code,
+			c.id            AS class_id,
+			c.name          AS class_name,
+			c.major_id      AS major_id,
+			m.name_kh          AS major_name,
+			c.shift_id      AS shift_id,
+			sh.name         AS shift_name,
+			c.generation_id AS generation_id,
+			g.name_kh          AS generation_name,
+			c.year          AS year,
+			c.semester      AS semester,
+			c.` + "`group`" + `       AS ` + "`group`" + `,
+			c.term          AS term,
+			c.programme_id  AS programme_id,
+			p.name          AS programme_name,
+			sb.id AS subject_id,
+			sb.name_kh AS subject_name
+		`).
+		Order("c.name, u.code").
+		Limit(pf.PageSize).
+		Offset(offset)
+
+	if err := query.Scan(&data).Error; err != nil {
+		return nil, nil, fmt.Errorf("query not-permission-leave: %w", err)
+	}
+
+	return data, helper.BuildPaginationMeta(pf, total), nil
+}
+
+func (s *leaveRequestService) RollBackLeaveRequest(ctx context.Context, id int) error {
+	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
+	defer cancel()
+
+	var leaveForUpdate model.LeaveRequest
+	if err := s.db.WithContext(ctx).
+		Preload("LeaveDeductType").
+		Preload("ClassSchedule").
+		First(&leaveForUpdate, id).Error; err != nil {
+		return err
+	}
+
+	if leaveForUpdate.Status != model.LeaveStatusApprove {
+		return fmt.Errorf("leave request %d is not approved, cannot roll back", id)
+	}
+
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		updates := map[string]interface{}{
+			"status":      model.LeaveStatusPending,
+			"approve_by":  nil,
+			"approved_at": nil,
+		}
+		if err := tx.Model(&model.LeaveRequest{}).
+			Where("id = ?", leaveForUpdate.ID).
+			Updates(updates).Error; err != nil {
+			return fmt.Errorf("failed to roll back leave request: %w", err)
+		}
+
+		if err := tx.
+			Where("leave_request_id = ?", leaveForUpdate.ID).
+			Delete(&model.AttendanceRecord{}).Error; err != nil {
+			return fmt.Errorf("failed to delete attendance records: %w", err)
+		}
+
+		if err := tx.
+			Where("leave_request_id = ?", leaveForUpdate.ID).
+			Delete(&model.Attendance{}).Error; err != nil {
+			return fmt.Errorf("failed to delete attendance: %w", err)
+		}
+
+		return nil
+	})
+}
+
+func (s *leaveRequestService) GetStudentForInsertAttendance(ctx context.Context, pf request.Pagination, filter map[string]string) ([]response.NotPermissionLeave, *model.PaginationMetadata, error) {
 	var data []response.NotPermissionLeave
 	helper.NormalizePagination(&pf)
 	var total int64
@@ -663,7 +818,7 @@ func (s *leaveRequestService) GetNotPermissionLeave(ctx context.Context, pf requ
 			Joins("LEFT JOIN (SELECT attendance_id, COUNT(*) AS cnt FROM attendance_record GROUP BY attendance_id) ad ON ad.attendance_id = a.id").
 			Joins("LEFT JOIN class_schedule cs ON cs.class_id = uc.class_id AND cs.schedule_date = ?", checkDate).
 			Where("uc.is_active = ?", 1).
-			Where("uc.fee_status =? AND uc.status =?", model.FeeStatusUserClassACTIVE, model.UserClassStatusSTUDY).
+			Where("uc.status =?", model.UserClassStatusSTUDY).
 			Where("COALESCE(ad.cnt, 0) < cs.total_session")
 	}
 
@@ -739,42 +894,4 @@ func (s *leaveRequestService) GetNotPermissionLeave(ctx context.Context, pf requ
 	}
 
 	return data, helper.BuildPaginationMeta(pf, total), nil
-}
-
-func (s *leaveRequestService) RollBackLeaveRequest(ctx context.Context, id int) error {
-	ctx, cancel := context.WithTimeout(ctx, utils.DefaultQueryTimeout)
-	defer cancel()
-
-	var leaveForUpdate model.LeaveRequest
-	if err := s.db.WithContext(ctx).
-		Preload("LeaveDeductType").
-		Preload("ClassSchedule").
-		First(&leaveForUpdate, id).Error; err != nil {
-		return err
-	}
-
-	if leaveForUpdate.Status != model.LeaveStatusApprove {
-		return fmt.Errorf("leave request %d is not approved, cannot roll back", id)
-	}
-
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		updates := map[string]interface{}{
-			"status":      model.LeaveStatusPending,
-			"approve_by":  nil,
-			"approved_at": nil,
-		}
-		if err := tx.Model(&model.LeaveRequest{}).
-			Where("id = ?", leaveForUpdate.ID).
-			Updates(updates).Error; err != nil {
-			return fmt.Errorf("failed to roll back leave request: %w", err)
-		}
-
-		if err := tx.
-			Where("leave_request_id = ?", leaveForUpdate.ID).
-			Delete(&model.AttendanceRecord{}).Error; err != nil {
-			return fmt.Errorf("failed to delete attendance records: %w", err)
-		}
-
-		return nil
-	})
 }

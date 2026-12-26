@@ -268,8 +268,11 @@ async function onclasschange(classID) {
   fetchLeaveRequest();
 }
 
+
+
 const defaultForm = () => ({
   class_id: null,
+  subject_id: null,
   start_date: "",
   end_date: "",
   back_to_work_date: "",
@@ -279,9 +282,17 @@ const defaultForm = () => ({
 });
 const form = reactive(defaultForm());
 
+async function onclasinformchange(classID) {
+  form.subject_id = null
+  if (classID) {
+    await fetchSubjectOptions(classID)
+  }
+}
+
 // Field names/required-ness mirror request.LeaveRequestCreate / LeaveRequestUpdate
 const rules = {
   class_id: [{ required: true, message: "សូមជ្រើសរើសថ្នាក់", trigger: "change" }],
+  subject_id: [{ required: true, message: "សូមជ្រើសរើសមុខវិជ្ជា", trigger: "change" }],
   start_date: [{ required: true, message: "សូមជ្រើសរើសថ្ងៃចាប់ផ្តើម", trigger: "change" }],
   end_date: [{ required: true, message: "សូមជ្រើសរើសថ្ងៃបញ្ចប់", trigger: "change" }],
   back_to_work_date: [{ required: true, message: "សូមជ្រើសរើសថ្ងៃចូលធ្វើការវិញ", trigger: "change" }],
@@ -376,6 +387,7 @@ function openEditDialog(row) {
   editingId.value = row.id;
   Object.assign(form, {
     class_id: row.class_id,
+    subject_id: row.subject_id,
     start_date: row.start_date,
     end_date: row.end_date,
     back_to_work_date: row.back_to_work_date,
@@ -553,6 +565,7 @@ onUnmounted(() => clearTimeout(searchTimer));
         @page-change="handlePageChange" :columns="[
           { label: 'ឈ្មោះ', slot: 'user', minWidth: 170 },
           { label: 'ថ្នាក់', prop: 'class_name', minWidth: 120 },
+          { label: 'មុខវិជ្ជា', prop: 'subject_name', minWidth: 120 },
           { label: 'ថ្ងៃចាប់ផ្តើម', prop: 'start_date', minWidth: 110 },
           { label: 'ថ្ងៃបញ្ចប់', prop: 'end_date', minWidth: 110 },
           { label: 'ថ្ងៃចូលរៀនវិញ', prop: 'back_to_work_date', minWidth: 130 },
@@ -615,6 +628,13 @@ onUnmounted(() => clearTimeout(searchTimer));
         <div class="form-row">
           <el-form-item label="ថ្នាក់" prop="class_id">
             <AppSelect :options="classes" v-model="form.class_id" placeholder="ជ្រើសរើសថ្នាក់" style="width: 100%"
+              size="small" @change="onclasinformchange">
+
+            </AppSelect>
+
+          </el-form-item>
+          <el-form-item label="មុខវិជ្ជា" prop="subject_id">
+          <AppSelect :options="subjectOptions" v-model="form.subject_id" placeholder="ជ្រើសរើសមុខវិជ្ជា" style="width: 100%"
               size="small">
 
             </AppSelect>

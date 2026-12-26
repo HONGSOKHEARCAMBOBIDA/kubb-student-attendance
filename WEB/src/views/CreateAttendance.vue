@@ -18,8 +18,8 @@
           <el-icon :size="22"><Sunny /></el-icon>
         </div>
         <div>
-          <div class="schedule-time">{{ draft.scheduled_time }}</div>
-          <div class="schedule-type">{{ draft.type_string }}</div>
+          <div class="schedule-time">{{ draft.start_time }} - {{ draft.end_time }}</div>
+          <div class="schedule-type">{{ draft.type_string }} នៃមុខវិជ្ជា {{ draft?.subject_name }}</div>
         </div>
       </div>
     </section>
@@ -301,7 +301,7 @@ onUnmounted(() => clearInterval(timer));
 
 .schedule-type {
   font-size: 12px;
-  color: #7b8794;
+  color: #ee2a2a;
 }
 
 /* Companies */

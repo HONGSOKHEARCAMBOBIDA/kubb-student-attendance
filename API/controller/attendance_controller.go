@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"log"
 	"strconv"
 
 	//"log"
@@ -97,6 +98,7 @@ func (cr *AttendanceController) GetAttendanceDraft(c *gin.Context) {
 	data, err := cr.service.GetAttendanceDraft(c, userID)
 	if err != nil {
 		share.ResponseError(c, http.StatusInternalServerError, err.Error())
+		log.Printf("Error %w", err)
 		return
 	}
 	share.RespondDate(c, http.StatusOK, data)

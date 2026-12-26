@@ -19,7 +19,7 @@ import {
 } from "../src/api/services.js";
 import AppInput from "./AppInput.vue";
 import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
-import { CopyDocument } from "@element-plus/icons-vue"
+import { CopyDocument } from "@element-plus/icons-vue";
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   classRow: { type: Object, default: null },
@@ -54,15 +54,20 @@ const MeetingType = [
   { value: "OTHER", label: "OTHER" },
 ];
 
+const DurationType = [
+  { value: "SESSION", label: "SESSION" },
+  { value: "HOUR", label: "HOUR" },
+];
+
 const copyMeetingLink = async (link) => {
-  if (!link) return
+  if (!link) return;
   try {
-    await navigator.clipboard.writeText(link)
-    ElMessage.success("បាន Copy Meeting Link ជោគជ័យ")
+    await navigator.clipboard.writeText(link);
+    ElMessage.success("បាន Copy Meeting Link ជោគជ័យ");
   } catch (error) {
-    ElMessage.error("មិនអាច Copy Link បានទេ")
+    ElMessage.error("មិនអាច Copy Link បានទេ");
   }
-}
+};
 
 const schedules = ref([]);
 const loading = ref(false);
@@ -79,6 +84,8 @@ const defaultForm = () => ({
   day_of_week: null,
   schedule_date: "",
   total_session: 0,
+  duration_type:"",
+  duration_value:0,
   teacher_id: null,
   hourly_rate: 0,
   effective_date: "",
@@ -87,6 +94,8 @@ const defaultForm = () => ({
   total_student: 0,
   room: "",
   is_mission: false,
+  start_time: "",
+  end_time:""
 });
 
 const examstatus = [
@@ -112,7 +121,14 @@ function closeScheduleForm() {
 // class detail
 const detailFormRef = ref();
 const detailSubmitting = ref(false);
-const newDetailRow = () => ({ subject_id: null, credit: 0, teacher_id: null,meeting_type:null,meeting_link:"" });
+const newDetailRow = () => ({
+  subject_id: null,
+  credit: 0,
+  total_session: 0,
+  teacher_id: null,
+  meeting_type: null,
+  meeting_link: "",
+});
 const detailForm = reactive({ rows: [newDetailRow()] });
 function addDetailRow() {
   detailForm.rows.push(newDetailRow());
@@ -143,6 +159,15 @@ const detailRules = {
       trigger: "change",
     },
   ],
+  total_session: [
+    {
+      required: true,
+      type: "number",
+      min: 0,
+      message: "សូមបញ្ចូលSession",
+      trigger: "change",
+    },
+  ],
   teacher_id: [
     { required: true, message: "សូមជ្រើសរើសគ្រូបង្រៀន", trigger: "change" },
   ],
@@ -157,7 +182,10 @@ async function handleAddClassDetail() {
     class_id: props.classRow.id,
     subject_id: r.subject_id,
     credit: Number(r.credit),
+    total_session: Number(r.total_session),
     teacher_id: r.teacher_id,
+    meeting_type: r.meeting_type,
+    meeting_link: r.meeting_link,
   }));
 
   detailSubmitting.value = true;
@@ -197,11 +225,12 @@ const editDetail = reactive({
   id: null,
   subject_id: null,
   credit: 0,
+  total_session: 0,
   teacher_id: null,
   midterm: null,
   final: null,
   meeting_type: null,
-  meeting_link:""
+  meeting_link: "",
 });
 
 function openEditDetail(row) {
@@ -209,11 +238,12 @@ function openEditDetail(row) {
     id: row.id,
     subject_id: row.subject_id,
     credit: row.credit,
+    total_session: row.total_sessions,
     teacher_id: row.teacher_id,
     midterm: row.midterm,
     final: row.final,
     meeting_type: row.meeting_type,
-    meeting_link: row.meeting_link
+    meeting_link: row.meeting_link,
   });
   // available list excludes the current subject, so add it back
   editSubjects.value = [
@@ -373,8 +403,12 @@ const editForm = reactive({
   hourly_rate: 0,
   subject_id: null,
   day_of_week: null,
+  start_time: "",
+  end_time: "",
   schedule_date: "",
   total_session: 0,
+  duration_type:"",
+  duration_value:0,
   total_student: 0,
   room: "",
   is_mission: false,
@@ -396,7 +430,11 @@ function openEdit(row) {
   editForm.subject_id = row.subject_id ?? null;
   editForm.day_of_week = row.day_of_week ?? null;
   editForm.schedule_date = row.schedule_date ?? null;
+  editForm.start_time = row.start_time ?? null;
+  editForm.end_time = row.end_time ?? null; 
   editForm.total_session = row.total_session ?? null;
+  editForm.duration_type = row.duration_type ?? null;
+  editForm.duration_value = row.duration_value ?? null;
   editForm.total_student = row.total_student ?? null;
   editForm.is_mission = row.is_mission ?? false;
   editForm.room = row.room ?? "";
@@ -416,8 +454,12 @@ async function handleUpdateRate() {
       subject_id: editForm.subject_id,
       day_of_week: editForm.day_of_week,
       schedule_date: editForm.schedule_date,
+      start_time: editForm.start_time,
+      end_time: editForm.end_time,
       total_session: editForm.total_session,
       total_student: editForm.total_student,
+      duration_type: editForm.duration_type,
+      duration_value: editForm.duration_value,
       room: editForm.room,
       is_mission: editForm.is_mission,
     });
@@ -469,10 +511,7 @@ watch(
             "
           >
             <span>បន្ថែមមុខវិជ្ជាក្នុងថ្នាក់</span>
-            <AppButton
-              size="small"
-              @click="addDetailRow"
-            >
+            <AppButton size="small" @click="addDetailRow">
               បន្ថែមជួរ
             </AppButton>
           </div>
@@ -511,7 +550,18 @@ watch(
               size="large"
             />
           </el-form-item>
-
+          <el-form-item
+            label="Total Session"
+            :prop="`rows.${i}.total_session`"
+            :rules="detailRules.total_session"
+          >
+            <AppInput
+              type="number"
+              v-model.number="row.total_session"
+              placeholder="Total Session  "
+              size="large"
+            />
+          </el-form-item>
           <el-form-item
             label="គ្រូបង្រៀន"
             :prop="`rows.${i}.teacher_id`"
@@ -526,10 +576,7 @@ watch(
               clearable
             />
           </el-form-item>
-          <el-form-item
-          label="ប្រភេទ Link"
-
-          >
+          <el-form-item label="ប្រភេទ Link">
             <AppSelect
               v-model="row.meeting_type"
               :options="MeetingType"
@@ -540,9 +587,7 @@ watch(
             />
           </el-form-item>
 
-          <el-form-item
-            label="Link"
-          >
+          <el-form-item label="Link">
             <AppInput
               v-model="row.meeting_link"
               placeholder="Link"
@@ -561,10 +606,7 @@ watch(
           </el-form-item>
         </div>
 
-        <AppButton
-          :loading="detailSubmitting"
-          @click="handleAddClassDetail"
-        >
+        <AppButton :loading="detailSubmitting" @click="handleAddClassDetail">
           រក្សាទុក
         </AppButton>
 
@@ -576,13 +618,29 @@ watch(
           :show-pagination="false"
           actions-width="250px"
           :columns="[
-            { label: 'មុខវិជ្ជា', prop: 'subject_name', minWidth: 200 },
-            { label: 'សាស្រ្តាចារ្យ', prop: 'teacher_name', minWidth: 150 },
-            { label: 'ប្រភេទ Link បង្រៀន', prop: 'meeting_type', width: 150, align: 'center' },
-             { label: 'Link បង្រៀន', slot: 'meeting_link', minWidth: 150, align: 'center' },
+            { label: 'មុខវិជ្ជា', prop: 'subject_name', minWidth: 100 },
+            { label: 'សាស្រ្តាចារ្យ', prop: 'teacher_name', minWidth: 100 },
+            {
+              label: 'ប្រភេទ Link បង្រៀន',
+              prop: 'meeting_type',
+              width: 150,
+              align: 'center',
+            },
+            {
+              label: 'Link បង្រៀន',
+              slot: 'meeting_link',
+              minWidth: 150,
+              align: 'center',
+            },
             {
               label: 'ក្រេឌីតត្រូវបង្រៀន',
               prop: 'credit',
+              width: 110,
+              align: 'center',
+            },
+            {
+              label: 'Session/Credit',
+              prop: 'total_sessions',
               width: 110,
               align: 'center',
             },
@@ -596,22 +654,23 @@ watch(
             { label: 'Final', slot: 'final', width: 100, align: 'center' },
           ]"
         >
-
-<template #meeting_link="{ row }">
-  <el-tooltip
-    :content="row.meeting_link ? 'ចុចដើម្បី Copy Link' : 'មិនទាន់មាន Link'"
-    placement="top"
-  >
-
-  <AppButton
-  type="primary"
-  link
-  block
-  :disabled="!row.meeting_link"
-  @click="copyMeetingLink(row.meeting_link)"
-  >{{ row.meeting_link }}</AppButton>
-  </el-tooltip>
-</template>
+          <template #meeting_link="{ row }">
+            <el-tooltip
+              :content="
+                row.meeting_link ? 'ចុចដើម្បី Copy Link' : 'មិនទាន់មាន Link'
+              "
+              placement="top"
+            >
+              <AppButton
+                type="primary"
+                link
+                block
+                :disabled="!row.meeting_link"
+                @click="copyMeetingLink(row.meeting_link)"
+                >{{ row.meeting_link }}</AppButton
+              >
+            </el-tooltip>
+          </template>
 
           <template #remaining_hours="{ row }">
             <div
@@ -702,12 +761,33 @@ watch(
               clearable
             />
           </el-form-item>
-
-          <el-form-item label="Session សរុប" prop="total_session">
-            <AppInput
+               <AppInput
+            label="ត្រូវចុះវត្តមាន" 
               type="number"
               v-model.number="form.total_session"
-              placeholder="Session សរុប"
+              placeholder="ត្រូវចុះវត្តមានSession ឬ ម៉ោង សរុប"
+              size="large"
+              clearable
+            />
+          <el-form-item label="ប្រភេទ" >
+            <el-select
+              v-model="form.duration_type"
+              placeholder="ប្រភេទ"
+              size="small"
+            >
+              <el-option
+                v-for="d in DurationType"
+                :key="d.value"
+                :label="d.label"
+                :value="d.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Session ឬ ម៉ោង សរុប" >
+            <AppInput
+              type="number"
+              v-model.number="form.duration_value"
+              placeholder="Session ឬ ម៉ោង សរុប"
               size="large"
               clearable
             />
@@ -765,6 +845,28 @@ watch(
               clearable
             />
           </el-form-item>
+        <el-form-item
+          label="ម៉ោងចាប់ផ្តើម"
+        >
+          <el-time-picker
+            v-model="form.start_time"
+            value-format="HH:mm:ss"
+            format="HH:mm"
+            size="small"
+            placeholder="ចាប់ផ្តើម"
+          />
+        </el-form-item>
+        <el-form-item
+          label="ម៉ោងបញ្ចប់"
+        >
+          <el-time-picker
+            v-model="form.end_time"
+            value-format="HH:mm:ss"
+            format="HH:mm"
+            size="small"
+            placeholder="បញ្ចប់"
+          />
+        </el-form-item>
           <el-form-item label="បន្ទប់">
             <AppInput v-model="form.room" placeholder="បន្ទប់" size="large">
             </AppInput>
@@ -802,7 +904,7 @@ watch(
           label: 'មុខវិជ្ជា',
           prop: 'subject_name_kh',
           minWidth: 160,
-          align: 'center',
+          align: 'left',
         },
         { label: 'ថ្ងៃ', slot: 'day', minWidth: 60, align: 'center' },
         {
@@ -812,7 +914,31 @@ watch(
           align: 'center',
         },
         {
-          label: 'Session សរុប',
+          label: 'ម៉ោងStart',
+          prop: 'start_time',
+          width: 120,
+          align: 'center',
+        },
+        {
+          label: 'ម៉ោងEnd',
+          prop: 'end_time',
+          width: 120,
+          align: 'center',
+        },
+        {
+          label: 'ប្រភេទ',
+          prop: 'duration_type',
+          width: 120,
+          align: 'center',
+        },
+        {
+          label: 'សរុប',
+          prop: 'duration_value',
+          width: 120,
+          align: 'center',
+        },
+        {
+          label: 'ត្រូវចុះវត្តមាន',
           prop: 'total_session',
           width: 120,
           align: 'center',
@@ -831,17 +957,17 @@ watch(
           align: 'center',
         },
         {
-          label: 'តម្លៃម៉ោង',
+          label: 'តម្លៃម៉ោង/Session',
           slot: 'hourly_rate',
           width: 120,
           align: 'center',
         },
-        {
-          label: 'ប្រាក់ម៉ោងគ្រូសរុប',
-          slot: 'total_rate',
-          width: 150,
-          align: 'center',
-        },
+        // {
+        //   label: 'ប្រាក់ម៉ោងគ្រូសរុប',
+        //   slot: 'total_rate',
+        //   width: 150,
+        //   align: 'center',
+        // },
         {
           label: 'បង្កើតដោយ',
           prop: 'created_by',
@@ -954,6 +1080,29 @@ watch(
         filterable
       />
 
+        <el-form-item
+          label="ម៉ោងចាប់ផ្តើម"
+        >
+          <el-time-picker
+            v-model="editForm.start_time"
+            value-format="HH:mm:ss"
+            format="HH:mm"
+            size="small"
+            placeholder="ចាប់ផ្តើម"
+          />
+        </el-form-item>
+        <el-form-item
+          label="ម៉ោងបញ្ចប់"
+        >
+          <el-time-picker
+            v-model="editForm.end_time"
+            value-format="HH:mm:ss"
+            format="HH:mm"
+            size="small"
+            placeholder="បញ្ចប់"
+          />
+        </el-form-item>
+
       <AppDatePicker
         label="ថ្ងៃបង្រៀន"
         v-model="editForm.schedule_date"
@@ -962,14 +1111,36 @@ watch(
         filterable
       >
       </AppDatePicker>
-      <AppInput
-        label="Session សរុប"
-        suffix="$"
-        type="number"
-        v-model.number="editForm.total_session"
-        placeholder="Session សរុប  "
-        size="large"
-      />
+                  <AppInput
+            label="ត្រូវចុះវត្តមាន" 
+              type="number"
+              v-model.number="editForm.total_session"
+              placeholder="ត្រូវចុះវត្តមានSession ឬ ម៉ោង សរុប"
+              size="large"
+              clearable
+            />
+          <el-form-item label="ប្រភេទ" >
+            <el-select
+              v-model="editForm.duration_type"
+              placeholder="ប្រភេទ"
+              size="small"
+            >
+              <el-option
+                v-for="d in DurationType"
+                :key="d.value"
+                :label="d.label"
+                :value="d.value"
+              />
+            </el-select>
+          </el-form-item>
+            <AppInput
+            label="Session ឬ ម៉ោង សរុប" 
+              type="number"
+              v-model.number="editForm.duration_value"
+              placeholder="Session ឬ ម៉ោង សរុប"
+              size="large"
+              clearable
+            />
       <AppInput
         label="និស្សិតសរុប"
         suffix="$"
@@ -1033,6 +1204,12 @@ watch(
       v-model.number="editDetail.credit"
       size="large"
     />
+   <AppInput
+      label="Total Session"
+      type="number"
+      v-model.number="editDetail.total_session"
+      size="large"
+    />
     <AppSelect
       label="គ្រូបង្រៀន"
       v-model="editDetail.teacher_id"
@@ -1061,11 +1238,7 @@ watch(
       size="large"
       filterable
     />
-    <AppInput
-      label="Link"
-      v-model="editDetail.meeting_link"
-      size="large"
-    />
+    <AppInput label="Link" v-model="editDetail.meeting_link" size="large" />
     <div style="display: flex; justify-content: flex-end; gap: 8px">
       <AppButton @click="editDetailVisible = false">បោះបង់</AppButton>
       <AppButton type="primary" @click="handleUpdateClassDetail"

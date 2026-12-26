@@ -764,12 +764,13 @@ func (s *companyservice) CreateClassDetail(ctx context.Context, input []request.
 		datas := make([]model.ClassDetail, 0, len(input))
 		for _, d := range input {
 			data := model.ClassDetail{
-				ClassID:     d.ClassID,
-				SubjectID:   d.SubjectID,
-				Credit:      d.Credit,
-				TeacherID:   d.TeacherID,
-				MeetingType: d.MeetingType,
-				MeetingLink: d.MeetingLink,
+				ClassID:      d.ClassID,
+				SubjectID:    d.SubjectID,
+				Credit:       d.Credit,
+				TotalSession: d.TotalSession,
+				TeacherID:    d.TeacherID,
+				MeetingType:  d.MeetingType,
+				MeetingLink:  d.MeetingLink,
 			}
 			datas = append(datas, data)
 		}
@@ -787,7 +788,21 @@ func (s *companyservice) GetClassDetail(ctx context.Context, classID int) ([]res
 
 	scheduleSub := s.db.WithContext(ctx).
 		Table("class_schedule").
-		Select("class_detail_id, COALESCE(SUM(total_session), 0) AS total_session").
+		Select(`
+        class_detail_id,
+        COALESCE(
+            SUM(
+                CASE
+                    WHEN duration_type = 'SESSION'
+                    THEN duration_value * 1.5
+                    WHEN duration_type = 'HOUR'
+                    THEN duration_value
+                    ELSE 0
+                END
+            ), 0
+        ) AS total_hours
+    `).
+		Where("is_active = ?", 1).
 		Group("class_detail_id")
 
 	data := make([]response.ClassDetail, 0)
@@ -799,14 +814,14 @@ func (s *companyservice) GetClassDetail(ctx context.Context, classID int) ([]res
 			s.id AS subject_id,
 			s.name_kh AS subject_name,
 			cd.credit AS credit,
+			cd.total_session AS total_sessions,
 			u.id AS teacher_id,
 			u.name_kh AS teacher_name,
 			cd.midterm AS midterm,
 			cd.final AS final,
 			cd.meeting_type AS meeting_type,
 			cd.meeting_link AS meeting_link,
-			COALESCE(cs.total_session, 0) AS total_session,
-			(cd.credit * 9) - (COALESCE(cs.total_session, 0) * 1.5) AS remaining_hours
+			(cd.credit * cd.total_session *1.5) - (COALESCE(cs.total_hours, 0) ) AS remaining_hours
 		`).
 		Joins("LEFT JOIN subject s ON s.id = cd.subject_id").
 		Joins("LEFT JOIN user u ON u.id = cd.teacher_id").
@@ -828,6 +843,7 @@ func (s *companyservice) UpdateClassDetail(ctx context.Context, id int, input re
 		}
 		data.SubjectID = input.SubjectID
 		data.Credit = input.Credit
+		data.TotalSession = input.TotalSession
 		data.TeacherID = input.TeacherID
 		data.Midterm = input.Midterm
 		data.Final = input.Final

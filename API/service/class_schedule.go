@@ -70,7 +70,11 @@ func (s *classScheduleService) GetByClass(ctx context.Context, classID int, filt
 			cs.day_of_week AS day_of_week,
 			cs.is_active AS is_active,
 			cs.schedule_date AS schedule_date,
+			cs.start_time AS start_time,
+			cs.end_time AS end_time,
 			cs.total_session AS total_session,
+			cs.duration_type AS duration_type,
+			cs.duration_value AS duration_value,
 			cs.total_student AS total_student,
 			cs.room AS room,
 			cs.is_mission AS is_mission,
@@ -88,6 +92,8 @@ func (s *classScheduleService) GetByClass(ctx context.Context, classID int, filt
 
 	for i := range data {
 		data[i].ScheduleDate = helper.FormatDate(data[i].ScheduleDate)
+		data[i].StartTime = helper.FormatTime(data[i].StartTime)
+		data[i].EndTime = helper.FormatTime(data[i].EndTime)
 	}
 	return data, nil
 }
@@ -183,7 +189,11 @@ func (s *classScheduleService) Create(ctx context.Context, classID int, input re
 			SubjectID:     input.SubjectID,
 			DayOfWeek:     input.DayOfWeek,
 			ScheduleDate:  input.ScheduleDate,
+			StartTime:     input.StartTime,
+			EndTime:       input.EndTime,
 			TotalSession:  input.TotalSession,
+			DurationType:  input.DurationType,
+			DurationValue: input.DurationValue,
 			IsActive:      true,
 			ClassDetailID: input.ClassDetailID,
 			TotalStudent:  input.TotalStudent,

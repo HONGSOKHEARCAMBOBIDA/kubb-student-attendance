@@ -21,6 +21,8 @@ type LeaveRequestResponse struct {
 	ApproveBy      int     `json:"approve_by" gorm:"column:approve_by"`
 	ApproveByName  string  `json:"approve_by_name"`
 	ApproveAt      string  `json:"approved_at" gorm:"column:approved_at"`
+	SubjectID      int     `json:"subject_id"`
+	SubjectName    string  `json:"subject_name"`
 }
 
 type NotPermissionLeave struct {
@@ -43,4 +45,6 @@ type NotPermissionLeave struct {
 	Term           *int8  `gorm:"column:term" json:"term"`
 	ProgrammeID    *int64 `gorm:"column:programme_id" json:"programme_id"`
 	ProgrammeName  string `json:"programme_name"`
+	SubjectID      int    `json:"subject_id"`
+	SubjectName    string `json:"subject_name"`
 }

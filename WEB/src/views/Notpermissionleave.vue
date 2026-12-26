@@ -166,6 +166,7 @@
           { slot: 'gender', label: 'ភេទ', width: 80 },
           { slot: 'class', label: 'ថ្នាក់', minWidth: 120 },
           { slot: 'major', label: 'ជំនាញ', minWidth: 110 },
+          { prop: 'subject_name', label: 'មុខវិជ្ជា', minWidth: 110 },
           { prop: 'shift_name', label: 'វេន', width: 100 },
           { prop: 'generation_name', label: 'ជំនាន់', width: 110 },
           { prop: 'programme_name', label: 'កម្មវិធីសិក្សា', minWidth: 130 },
@@ -338,7 +339,7 @@ async function onProgrammchange(programmID) {
   subjectOptions.value = [];
   await fetchClasses(); //
   page.value = 1;
-  fetchData();
+  //fetchData();
 }
 
 async function onGenerationchange(generationID) {
@@ -349,7 +350,7 @@ async function onGenerationchange(generationID) {
   subjectOptions.value = [];
   await fetchClasses(); //
   page.value = 1;
-  fetchData();
+  //fetchData();
 }
 
 async function onMajorchange(majorID) {
@@ -360,7 +361,7 @@ async function onMajorchange(majorID) {
   subjectOptions.value = [];
   await fetchClasses(); //
   page.value = 1;
-  fetchData();
+  //fetchData();
 }
 
 async function onShiftchange(shiftID) {
@@ -371,7 +372,7 @@ async function onShiftchange(shiftID) {
   subjectOptions.value = [];
   await fetchClasses(); //
   page.value = 1;
-  fetchData();
+  //fetchData();
 }
 
 async function onYearchange(yearID) {
@@ -382,7 +383,7 @@ async function onYearchange(yearID) {
   subjectOptions.value = [];
   await fetchClasses(); //
   page.value = 1;
-  fetchData();
+  //fetchData();
 }
 
 async function onSemesterchange(semesterID) {
@@ -393,7 +394,7 @@ async function onSemesterchange(semesterID) {
   subjectOptions.value = [];
   await fetchClasses(); //
   page.value = 1;
-  fetchData();
+  //fetchData();
 }
 
 async function onclasschange(classID) {
@@ -402,7 +403,7 @@ async function onclasschange(classID) {
   if (classID) {
     await fetchSubjectOptions(classID);
   }
-  fetchData();
+  //fetchData();
 }
 
 const subjectOptions = ref([]);
@@ -454,6 +455,8 @@ async function handleAddNotPermission() {
         user_id: r.user_id,
         class_id: r.class_id,
         shift_id: r.shift_id,
+        subject_id: r.subject_id,
+        schedule_date: filters.check_date
       })),
     });
     notify.success("បានកត់ត្រាជោគជ័យ");
@@ -480,7 +483,7 @@ async function fetchData() {
     if (filters.shift_id) params.shift_id = filters.shift_id;
     if (filters.year) params.year = filters.year;
     if (filters.semester) params.semester = filters.semester;
-    const res = await getNotPermissionLeave(params);
+    const res = await getNotPermissionLeave(params,filters.subject_id);
     list.value = res.data.data || [];
     total.value = res.data.pagination?.totalCount || 0;
   } catch (e) {

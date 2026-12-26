@@ -1,9 +1,11 @@
 package routes
 
 import (
+	"log"
 	"mysql/config"
 	"mysql/constant/permission"
 	"mysql/constant/route"
+	"mysql/utils"
 
 	// "mysql/constant/share"
 	"mysql/controller"
@@ -53,8 +55,12 @@ func SetupRoutes(r *gin.Engine) {
 	// })
 	public := r.Group("/")
 	public.Use(middleware.APIKeyAuth())
+	loginLimit, err := middleware.NewLoginRateLimit(utils.Redis)
+	if err != nil {
+		log.Fatal(err)
+	}
 	{
-		public.POST(route.Login, authcontroller.Login)
+		public.POST(route.Login, loginLimit, authcontroller.Login)
 		public.POST(route.Refresh, authcontroller.Refresh)
 	}
 	auth := r.Group("/")
@@ -161,6 +167,7 @@ func SetupRoutes(r *gin.Engine) {
 		auth.DELETE(route.DeleteLeaveRequest, middleware.PermissionMiddleware(permission.DeleteLeaveRequest), leavecontroller.DeleteLeaveRequest)
 		auth.PUT(route.RollbackLeave, middleware.PermissionMiddleware(permission.DeleteLeaveRequest), leavecontroller.RollBackLeaveRequest)
 		auth.GET(route.ViewNotPermisionLeave, middleware.PermissionMiddleware(permission.ViewLeave), leavecontroller.GetNotPermissionLeave)
+		auth.GET(route.ViewStudentForAddMultipleAttendance, middleware.PermissionMiddleware(permission.ViewLeave), leavecontroller.GetStudentForInsertAttendance)
 		auth.POST(route.AddLeaveNotPermission, middleware.PermissionMiddleware(permission.AddLeaveRequest), leavecontroller.AddNotPermission)
 		auth.GET(route.CountLeave, middleware.PermissionMiddleware(permission.ViewLeave), leavecontroller.CountLeave)
 

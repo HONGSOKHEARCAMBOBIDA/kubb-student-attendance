@@ -126,8 +126,10 @@ export const updateleavetype = (id, data) =>
 // LeaveRequest
 export const exportNotPermissionLeave = (params, config) =>
   request.get("/leave-request/not-permission/export", { params, ...config });
-export const getNotPermissionLeave = (params) =>
-  api.get("/view.not.permission.leave", { params });
+export const getNotPermissionLeave = (params,id) =>
+  api.get(`/view.not.permission.leave/${id}`, { params });
+export const getNotPermissionLeavev2 = (params) =>
+  api.get("/view.attendance.for.add.attendance", { params });
 export const getLeaveRequest = (params) =>
   api.get("/view.leave.request", { params });
 export const addLeaveRequest = (data) => api.post("/add.leave.request", data);

@@ -80,6 +80,17 @@ const routes = [
         },
       },
       {
+        path: "NotpermissionleaveCopy",
+        name: "NotpermissionleaveCopy",
+        component: () => import("../views/NotpermissionleaveCopy.vue"),
+        meta: {
+          title: "បញ្ចូលវត្តមានថ្នាក់ចន្ទ-សុក្រ",
+          icon: "Promotion",
+          short: "បញ្ចូលវត្តមានថ្នាក់ចន្ទ-សុក្រ",
+          showInNav: false,
+        },
+      },
+      {
         path: "role",
         name: "Role",
         component: () => import("../views/Role.vue"),

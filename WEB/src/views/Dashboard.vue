@@ -71,6 +71,13 @@ const actions = computed(() => [
     show: adminLevel.value
   },
   {
+    label: 'បញ្ចូលវត្តមានថ្នាក់ចន្ទ-សុក្រ',
+    description: 'សម្រាប់តែថ្នាក់ចន្ទសុក្រ',
+    path: '/NotpermissionleaveCopy',
+    icon: 'CircleClose',
+    show: adminLevel.value
+  },
+  {
     label: 'កត់ត្រាវត្តមាន',
     description: 'ស្កែន និងកត់ត្រាវត្តមាន',
     path: '/createattendance',

@@ -114,12 +114,12 @@ func buildSessionV2(shift model.Shift, leave LeaveSession, totalSession int) ([]
 	}
 }
 
-func (s *attendanceservice) getApprovedLeaveSession(ctx context.Context, userID int, check_date string) (LeaveSession, error) {
+func (s *attendanceservice) getApprovedLeaveSession(ctx context.Context, userID int, check_date string, classscheduleID int, subjectID int) (LeaveSession, error) {
 	var leaveRequest model.LeaveRequest
 	err := s.db.WithContext(ctx).
 		Preload("LeaveDeductType").
-		Where("user_id = ?  AND start_date <= ? AND end_date >= ?",
-			userID, check_date, check_date).Order("id ASC").
+		Where("user_id = ?  AND start_date <= ? AND end_date >= ? AND class_schedule_id =? AND subject_id =?",
+			userID, check_date, check_date, classscheduleID, subjectID).Order("id ASC").
 		First(&leaveRequest).Error
 
 	if err != nil {
@@ -184,13 +184,16 @@ func (s *attendanceservice) CreateAttendance(ctx context.Context, id int, input 
 	}
 
 	var classSchedule model.ClassSchedule
-
+	var currentdate = helper.CurrentDate()
 	if err := s.db.WithContext(ctx).
 		Preload("Subject").
 		Where(
-			"class_id = ?  AND is_active = ?",
+			"class_id = ?  AND is_active = ? AND schedule_date = ?  AND start_time <= ? AND end_time > ?",
 			userclass.Class.ID,
 			true,
+			currentdate,
+			currentTime,
+			currentTime,
 		).
 		First(&classSchedule).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -200,7 +203,7 @@ func (s *attendanceservice) CreateAttendance(ctx context.Context, id int, input 
 		return err
 	}
 
-	leave, err := s.getApprovedLeaveSession(ctx, user.ID, classSchedule.ScheduleDate)
+	leave, err := s.getApprovedLeaveSession(ctx, user.ID, classSchedule.ScheduleDate, classSchedule.ID, int(classSchedule.SubjectID))
 	if err != nil {
 		return err
 	}
@@ -261,7 +264,7 @@ func (s *attendanceservice) CreateAttendance(ctx context.Context, id int, input 
 	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var attendance model.Attendance
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("user_id = ? AND check_date = ?", user.ID, classSchedule.ScheduleDate).First(&attendance).Error
+			Where("user_id = ? AND check_date = ? AND subject_id = ?", user.ID, classSchedule.ScheduleDate, classSchedule.SubjectID).First(&attendance).Error
 		switch {
 		case err == nil:
 
@@ -373,13 +376,16 @@ func (s *attendanceservice) GetAttendanceDraft(ctx context.Context, id int) (res
 
 	var classSchedule model.ClassSchedule
 	var currentdate = helper.CurrentDate()
+	var currentTime = helper.CurrentTime()
 	if err := s.db.WithContext(ctx).
 		Preload("Subject").
 		Where(
-			"class_id = ?  AND is_active = ? AND schedule_date = ?",
+			"class_id = ?  AND is_active = ? AND schedule_date = ?  AND start_time <= ? AND end_time > ?",
 			userclass.Class.ID,
 			true,
 			currentdate,
+			currentTime,
+			currentTime,
 		).
 		First(&classSchedule).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -391,7 +397,7 @@ func (s *attendanceservice) GetAttendanceDraft(ctx context.Context, id int) (res
 
 	subjectName := classSchedule.Subject.NameKh
 
-	leave, err := s.getApprovedLeaveSession(ctx, user.ID, classSchedule.ScheduleDate)
+	leave, err := s.getApprovedLeaveSession(ctx, user.ID, classSchedule.ScheduleDate, classSchedule.ID, int(classSchedule.SubjectID))
 	if err != nil {
 		return response.AttendanceResponseDraft{}, err
 	}
@@ -407,7 +413,7 @@ func (s *attendanceservice) GetAttendanceDraft(ctx context.Context, id int) (res
 		var existingRecords []model.AttendanceRecord
 
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("user_id = ? AND check_date = ?", user.ID, classSchedule.ScheduleDate).First(&attendance).Error
+			Where("user_id = ? AND check_date = ? AND subject_id = ?", user.ID, classSchedule.ScheduleDate, classSchedule.SubjectID).First(&attendance).Error
 
 		switch {
 		case err == nil:
@@ -420,9 +426,9 @@ func (s *attendanceservice) GetAttendanceDraft(ctx context.Context, id int) (res
 		}
 
 		recordCount := len(existingRecords)
-		if recordCount >= len(sessions) {
-			return ErrAllSessionsRecorded
-		}
+		// if recordCount >= len(sessions) {
+		// 	return ErrAllSessionsRecorded
+		// }
 		current = sessions[recordCount]
 		return nil
 	})
@@ -439,6 +445,8 @@ func (s *attendanceservice) GetAttendanceDraft(ctx context.Context, id int) (res
 		TypeString:    label,
 		ScheduledTime: current.scheduledTime,
 		SubjectName:   *subjectName,
+		StartTime:     classSchedule.StartTime,
+		EndTime:       classSchedule.EndTime,
 	}, nil
 }
 
